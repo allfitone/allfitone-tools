@@ -1,7 +1,7 @@
-# Social
+# Images
 
-Composes Allfit One's social media posts from JSON, with the design system, into
-files ready to upload to Instagram, TikTok and LinkedIn.
+Composes Allfit One's still images from JSON, with the design system. Today that means
+social media posts: files ready to upload to Instagram, TikTok and LinkedIn.
 
 The tool composes images. It does not write, translate or publish copy.
 
@@ -10,12 +10,12 @@ The tool composes images. It does not write, translate or publish copy.
 Run from the repository root.
 
 ```bash
-npm run social new portable-history   # start posts/<today>-portable-history/post.json
-npm run social preview                # live gallery while you edit
-npm run social check                  # validate every post, no browser needed
-npm run social render                 # export every post to tools/social/out/
-npm run social render 2026-11-10-historial-portatil   # export one post
-npm run social matte IMG_2132         # cut the people out of a photograph
+npm run images new portable-history   # start posts/<today>-portable-history/post.json
+npm run images preview                # live gallery while you edit
+npm run images check                  # validate every post, no browser needed
+npm run images render                 # export every post to tools/images/out/
+npm run images render 2026-11-10-historial-portatil   # export one post
+npm run images matte IMG_2132         # cut the people out of a photograph
 ```
 
 `render` writes one folder per post under `out/`, which is not committed:
@@ -165,7 +165,7 @@ the subject clips the feet of the last line and no letter is lost.
 The photograph needs a matte, made once:
 
 ```bash
-npm run social matte IMG_2132
+npm run images matte IMG_2132
 ```
 
 This runs the matting model of [`packages/models`](../../packages/models/README.md),
@@ -177,7 +177,7 @@ Break the lines differently, shorten the headline, or use `photo` for that photo
 
 The studio is the `studio/images` folder beside the code. Set
 `ALLFITONE_IMAGES_STUDIO`, or write `{ "studio": "<path>" }` in
-`tools/social/studio.local.json`, when it is somewhere else. `check` validates a
+`tools/images/studio.local.json`, when it is somewhere else. `check` validates a
 photo slide's shape without the studio; `render` needs the photograph, its notes and,
 for `photo-behind`, its matte.
 

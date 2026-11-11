@@ -1,7 +1,7 @@
 /**
  * Small helpers for validating hand-written JSON with messages that name the exact field.
  *
- * The same shape as the social tool's validation, duplicated on purpose: it is forty lines,
+ * The same shape as the images tool's validation, duplicated on purpose: it is forty lines,
  * and the two tools validate unrelated documents.
  */
 

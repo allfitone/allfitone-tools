@@ -1,8 +1,8 @@
 {
-  "name": "@allfitone-tools/social",
+  "name": "@allfitone-tools/images",
   "private": true,
   "type": "module",
-  "description": "Composes social media posts from JSON with the Allfit One design system.",
+  "description": "Composes still images, such as social media posts, from JSON with the Allfit One design system.",
   "scripts": {
     "cli": "node src/cli.ts",
     "new": "node src/cli.ts new",

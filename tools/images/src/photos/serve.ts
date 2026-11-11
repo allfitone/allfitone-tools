@@ -36,7 +36,7 @@ export function photoLibrary(): Plugin {
             if (!photo || (suffix !== ".json" && !file)) {
               response.statusCode = 404;
               response.setHeader("Content-Type", "application/json");
-              response.end(JSON.stringify({ errors: photo ? [`"${name}" has no matte yet; run: npm run social matte ${name}`] : errors }));
+              response.end(JSON.stringify({ errors: photo ? [`"${name}" has no matte yet; run: npm run images matte ${name}`] : errors }));
             } else if (suffix === ".json") {
               response.setHeader("Content-Type", "application/json");
               response.end(JSON.stringify({ notes: photo.notes, matte: photo.matte !== null }));

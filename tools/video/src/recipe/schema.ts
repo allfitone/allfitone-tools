@@ -1,7 +1,7 @@
 /**
  * Validates a `video.json` and turns it into a `Recipe`.
  *
- * Written by hand, like the social tool's: the messages name the field an author has to fix.
+ * Written by hand, like the images tool's: the messages name the field an author has to fix.
  * This checks shape only. Whether a moment exists (a beat past the end, a word the take
  * never says) is found when the clock is resolved, in `plan.ts`.
  */

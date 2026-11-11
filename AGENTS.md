@@ -19,6 +19,8 @@ tools/<name>/   one self-contained tool: package.json, README, commands, tests
 packages/       code that two or more tools share
 ```
 
+- A tool is named for what it makes or does, in one English word (`images`, `video`).
+  Where its output goes, a network or a store, is a format or a command inside it.
 - A tool never imports from another tool. If two tools need the same code, move it
   to `packages/`; if the uses only look alike, duplicate it and say so in the commit.
 - Do not create a package for a single consumer.
@@ -45,7 +47,7 @@ packages/       code that two or more tools share
   or icons here.
 - Do not add a dependency without saying what it does and why what is already here
   is not enough.
-- Conventional Commits in English, scoped by tool: `feat(social): add quote template`.
+- Conventional Commits in English, scoped by tool: `feat(images): add quote template`.
 
 ## Brand rules for anything a tool outputs
 
@@ -70,7 +72,7 @@ npm test
 npm run check
 ```
 
-For `tools/social`, also run `npm run social render` and look at the images when a
+For `tools/images`, also run `npm run images render` and look at the images when a
 template, a style or a mockup changes.
 
 For `tools/video`, also run `npm run video snapshot <video>` and look at the frames

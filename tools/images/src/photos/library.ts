@@ -6,7 +6,7 @@
  *
  *   <studio>/raw/IMG_2132.PNG            the photograph, as it came
  *   <studio>/raw/IMG_2132.json           its notes: { "focus": { x, y, width, height } }
- *   <studio>/work/mattes/IMG_2132.png    its matte, written by `npm run social matte`
+ *   <studio>/work/mattes/IMG_2132.png    its matte, written by `npm run images matte`
  *   <studio>/work/_models/               the matting model
  *
  * The studio is `ALLFITONE_IMAGES_STUDIO`, then `studio.local.json` in this tool, then the

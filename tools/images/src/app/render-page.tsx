@@ -3,7 +3,7 @@
  *
  * `?post=<slug>&format=<id>&slide=<n>` shows a single slide; `slide=all` stacks every slide,
  * one per printed page, for the PDF. Once fonts are in and everything is fitted, the page
- * audits itself and publishes the result on `window.__social` for the CLI to read.
+ * audits itself and publishes the result on `window.__images` for the CLI to read.
  */
 
 import { useEffect, useRef } from "react";
@@ -15,14 +15,14 @@ import { fitCount, useFontsReady } from "@allfitone-tools/brand-kit/fit.tsx";
 import { SlideView } from "../templates/templates.tsx";
 import { findPost } from "./posts.ts";
 
-export interface SocialReport {
+export interface RenderReport {
   ready: boolean;
   errors: string[];
   issues: AuditIssue[];
 }
 
-function report(value: SocialReport): void {
-  window.__social = value;
+function report(value: RenderReport): void {
+  window.__images = value;
 }
 
 function Problem({ errors }: { errors: string[] }) {

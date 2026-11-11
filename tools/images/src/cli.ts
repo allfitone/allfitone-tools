@@ -1,5 +1,5 @@
 /**
- * Command line of the social tool.
+ * Command line of the images tool.
  *
  *   new <name>        start a post in posts/<date>-<name>/post.json
  *   check [slug]      validate posts: shape and brand copy rules (no browser)
@@ -73,7 +73,7 @@ async function check(only?: string): Promise<void> {
 }
 
 async function createPost(name?: string): Promise<void> {
-  if (!name) fail("Give the post a short name: npm run social new portable-history");
+  if (!name) fail("Give the post a short name: npm run images new portable-history");
   const slug = `${new Date().toISOString().slice(0, 10)}-${name}`;
   if (!slugPattern.test(slug)) fail(`"${name}" must be lower-case words joined by hyphens, such as portable-history.`);
 
@@ -86,7 +86,7 @@ async function createPost(name?: string): Promise<void> {
   };
   await mkdir(folder, { recursive: false }).catch(() => fail(`posts/${slug} already exists.`));
   await writeFile(path.join(folder, "post.json"), `${JSON.stringify(starter, null, 2)}\n`);
-  console.log(`Created posts/${slug}/post.json. Edit it, then run: npm run social preview`);
+  console.log(`Created posts/${slug}/post.json. Edit it, then run: npm run images preview`);
 }
 
 async function startServer(quiet: boolean) {
@@ -117,7 +117,7 @@ async function missingPhotos(checked: CheckedPost[]): Promise<string[]> {
   const found = await Promise.all(
     named.map(async ({ where, name, behind }) => {
       const { photo, errors } = await findPhoto(library, name);
-      if (photo && behind && !photo.matte) errors.push(`"${name}" has no matte yet; run: npm run social matte ${name}`);
+      if (photo && behind && !photo.matte) errors.push(`"${name}" has no matte yet; run: npm run images matte ${name}`);
       return errors.map((error) => `${where}: ${error}`);
     }),
   );
@@ -125,7 +125,7 @@ async function missingPhotos(checked: CheckedPost[]): Promise<string[]> {
 }
 
 async function matte(name?: string): Promise<void> {
-  if (!name) fail("Name the photograph to cut out: npm run social matte IMG_2132");
+  if (!name) fail("Name the photograph to cut out: npm run images matte IMG_2132");
   const library = await findPhotoLibrary();
   const { photo, errors } = await findPhoto(library, name);
   if (!photo) fail(errors.join("\n"));
@@ -167,8 +167,8 @@ async function render(only: string | undefined, scale: number): Promise<void> {
 
         const open = async (slide: string) => {
           await page.goto(`${url}?post=${slug}&format=${format.id}&slide=${slide}`);
-          await page.waitForFunction(() => window.__social?.ready === true, undefined, { timeout: 30_000 });
-          const report = await page.evaluate(() => window.__social);
+          await page.waitForFunction(() => window.__images?.ready === true, undefined, { timeout: 30_000 });
+          const report = await page.evaluate(() => window.__images);
           for (const error of report?.errors ?? []) problems.push(`${slug} · ${format.id}: ${error}`);
           for (const issue of report?.issues ?? []) problems.push(`${slug} · ${format.id} · slide ${issue.slide}: ${issue.message}`);
         };
@@ -232,5 +232,5 @@ switch (command) {
     await matte(argument);
     break;
   default:
-    fail("Usage: npm run social <new <name> | check [slug] | preview | render [slug] [--scale=2] | matte <photo>>");
+    fail("Usage: npm run images <new <name> | check [slug] | preview | render [slug] [--scale=2] | matte <photo>>");
 }

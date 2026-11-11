@@ -1,6 +1,6 @@
 /**
  * The post contract: what the engine accepts, what it refuses, and that the posts in the
- * repository are publishable. Rendering is checked by `npm run social render`, which needs
+ * repository are publishable. Rendering is checked by `npm run images render`, which needs
  * a browser; these run anywhere.
  */
 

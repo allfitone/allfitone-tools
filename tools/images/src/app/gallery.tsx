@@ -29,15 +29,15 @@ function Frame({ slug, format, slide }: { slug: string; format: Format; slide: n
 export function Gallery() {
   return (
     <main className="gallery">
-      <h1 className="gallery-title">Social posts</h1>
+      <h1 className="gallery-title">Posts</h1>
       <p className="gallery-hint">
         Every post in <code>posts/</code>, in each format it targets. Edit a post or a template and this page updates. Export the
-        files with <code>npm run social render</code>.
+        files with <code>npm run images render</code>.
       </p>
 
       {posts.length === 0 && (
         <p className="gallery-hint">
-          No posts yet. Create one with <code>npm run social new &lt;name&gt;</code>.
+          No posts yet. Create one with <code>npm run images new &lt;name&gt;</code>.
         </p>
       )}
 

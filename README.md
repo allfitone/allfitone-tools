@@ -8,7 +8,7 @@ Read [`AGENTS.md`](./AGENTS.md) before changing anything.
 
 | Tool | What it does |
 | --- | --- |
-| [`tools/social`](tools/social/README.md) | Composes social media posts for Instagram, TikTok and LinkedIn from JSON, with the design system |
+| [`tools/images`](tools/images/README.md) | Composes still images from JSON with the design system: social media posts for Instagram, TikTok and LinkedIn |
 | [`tools/video`](tools/video/README.md) | Composes videos from a recipe: motion graphics, a person to camera, or people in the shot |
 
 ## Setup
@@ -17,7 +17,7 @@ Node 22.18 or newer.
 
 ```bash
 npm install
-npx playwright install chromium   # used by tools/social and tools/video to render
+npx playwright install chromium   # used by tools/images and tools/video to render
 ```
 
 `tools/video` also needs ffmpeg on the PATH. Cutting a person out of a take or a
@@ -32,7 +32,7 @@ Run from the repository root.
 | `npm run check` | Each tool's own validation |
 | `npm run typecheck` | `tsc --noEmit` across the tools |
 | `npm test` | Unit tests |
-| `npm run social <command>` | The social tool; see its README |
+| `npm run images <command>` | The images tool; see its README |
 | `npm run video <command>` | The video tool; see its README |
 
 ## Layout

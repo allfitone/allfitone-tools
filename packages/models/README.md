@@ -9,7 +9,7 @@ of this package, so PyTorch is installed once.
 | Model | Used by | For |
 | --- | --- | --- |
 | Whisper (`openai-whisper`) | `tools/video` | The word-level transcript a take is cut and captioned on |
-| RobustVideoMatting | `tools/video`, `tools/social` | Cutting a person out, so type can be set behind them |
+| RobustVideoMatting | `tools/video`, `tools/images` | Cutting a person out, so type can be set behind them |
 
 ## Setup
 
