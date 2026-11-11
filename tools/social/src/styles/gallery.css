@@ -1,0 +1,15 @@
+/* The preview gallery: every slide of every post, in each of its formats, at one glance. */
+
+.gallery { min-height: 100dvh; padding: 40px clamp(20px, 4vw, 56px) 96px; background: var(--afo-color-ink-void); color: var(--afo-color-neutral-chalk); font-family: var(--afo-font-family-body); }
+.gallery-title { font-family: var(--afo-font-family-display); font-size: 2.5rem; font-weight: var(--afo-font-weight-bold); letter-spacing: -.03em; line-height: .9; text-transform: uppercase; }
+.gallery-hint { max-width: 60ch; margin-top: 12px; color: color-mix(in srgb, var(--afo-color-neutral-chalk) 66%, transparent); font-size: .9375rem; line-height: 1.6; }
+.gallery-hint code { color: var(--afo-color-neutral-chalk); font-size: .875rem; }
+.gallery-post { margin-top: 56px; border-top: 1px solid var(--afo-color-border-subtle); padding-top: 24px; }
+.gallery-post-name { font-size: 1.125rem; font-weight: var(--afo-font-weight-bold); }
+.gallery-errors { margin-top: 12px; padding-left: 1.25rem; list-style: disc; color: var(--afo-color-text-danger); font-size: .9375rem; line-height: 1.6; }
+.gallery-format { margin-top: 28px; }
+.gallery-format-name { color: color-mix(in srgb, var(--afo-color-neutral-chalk) 66%, transparent); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.gallery-slides { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+.gallery-frame { position: relative; display: block; overflow: hidden; outline: 1px solid var(--afo-color-border-subtle); }
+.gallery-frame:focus-visible { outline: 2px solid var(--afo-color-brand-primary); outline-offset: 3px; }
+.gallery-frame iframe { display: block; border: 0; transform-origin: 0 0; pointer-events: none; }

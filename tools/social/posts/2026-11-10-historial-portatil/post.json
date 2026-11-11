@@ -1,0 +1,49 @@
+{
+  "lang": "es",
+  "targets": [
+    "instagram-feed",
+    "instagram-story",
+    "tiktok-photo",
+    "linkedin-square",
+    "linkedin-portrait",
+    "linkedin-document"
+  ],
+  "slides": [
+    {
+      "template": "statement",
+      "tone": "signal",
+      "title": ["Cambias de", "gimnasio.", "¿Qué te", "llevas?"]
+    },
+    {
+      "template": "ledger",
+      "tone": "void",
+      "keep": { "label": "Tú te llevas", "value": "Nada" },
+      "leave": {
+        "label": "Dejas en tu antiguo gimnasio",
+        "rows": [
+          { "label": "Sesiones registradas", "value": "184" },
+          { "label": "Mejor sentadilla", "value": "95 kg" },
+          { "label": "Programa de fuerza", "value": "12 semanas" },
+          { "label": "Notas sobre tu lesión de rodilla", "value": "11" },
+          { "label": "Con el mismo entrenador", "value": "2 años" }
+        ]
+      }
+    },
+    {
+      "template": "product",
+      "tone": "void",
+      "title": ["Una identidad", "que no se queda", "en el gimnasio."],
+      "body": "Tu Fitness ID reúne lo que entrenaste y lo que lograste. Es tuyo, y tú decides quién lo ve.",
+      "mockup": "fitness-id"
+    },
+    {
+      "template": "product",
+      "tone": "chalk",
+      "title": ["Tu historial", "se va", "contigo."],
+      "body": "Allfit Space reúne tu plan, tus sesiones y tu progreso.",
+      "mockup": "space-session"
+    }
+  ],
+  "caption": "Cada vez que cambias de gimnasio, empiezas de cero: tu historial se queda en la app, con el entrenador o en el gimnasio de turno. En Allfit Space lo que entrenas es tuyo y se va contigo.",
+  "alt": "Carrusel de cuatro imágenes. Uno: «Cambias de gimnasio. ¿Qué te llevas?». Dos: «Tú te llevas: nada», frente a lo que dejas en tu antiguo gimnasio: 184 sesiones registradas, una sentadilla de 95 kg, un programa de 12 semanas, 11 notas sobre tu lesión de rodilla y 2 años con el mismo entrenador. Tres: la tarjeta de Fitness ID con lo que guarda, y la frase «Permanece contigo». Cuatro: la app Allfit Space con una sesión de fuerza en curso, y la frase «Tu historial se va contigo»."
+}

@@ -1,0 +1,16 @@
+{
+  "lang": "es",
+  "targets": ["linkedin-square", "linkedin-portrait"],
+  "slides": [
+    {
+      "template": "product",
+      "tone": "void",
+      "title": ["Tus clientes entrenan.", "Tú ves cada sesión."],
+      "body": "Allfit Studio pone el plan que asignaste junto a lo que tu cliente registró.",
+      "mockup": "studio-review",
+      "person": "Kevin"
+    }
+  ],
+  "caption": "Asignas el programa en Allfit Studio, tu cliente lo registra en Allfit Space y tú revisas la sesión: el plan junto a lo que hizo, con el acceso que te dio.",
+  "alt": "Panel de Allfit Studio donde Estudio Norte revisa la sesión de fuerza de Kevin: cada ejercicio con su plan y lo registrado. Titular: «Tus clientes entrenan. Tú ves cada sesión»."
+}

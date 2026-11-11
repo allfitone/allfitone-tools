@@ -1,0 +1,68 @@
+/*
+ * The canvas and the templates drawn on it.
+ *
+ * Sizes are canvas pixels: every format is 1080 wide and is seen on a phone at about a third
+ * of that, so body copy never goes under 32px and a hairline is 2px. A template reads its
+ * colours from the tone (`--tone-*`, defined in the shared kit) and never names one of its own.
+ */
+
+/* --- Canvas --------------------------------------------------------------------------- */
+
+.canvas { position: relative; flex: none; overflow: hidden; background: var(--tone-ground); color: var(--tone-text); font-family: var(--afo-font-family-body); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+.canvas-safe { position: absolute; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); display: flex; flex-direction: column; }
+
+.signoff { flex: none; width: max-content; }
+.signoff svg { display: block; width: auto; height: 46px; }
+/* The mark stands alone on the signal ground, so it is set larger than inside the lockup. */
+.canvas[data-tone="signal"] .signoff svg { height: 68px; }
+
+/* A column that sits on the floor of its box: the headline grows up from the bottom edge. */
+.stack { display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: flex-end; row-gap: 40px; }
+
+/* The headline. Set line by line; FitText gives it the largest size its box allows. */
+.poster { flex: none; align-self: flex-start; width: max-content; font-family: var(--afo-font-family-display); font-weight: var(--afo-font-weight-bold); letter-spacing: -.04em; line-height: .84; text-transform: uppercase; }
+
+.body { flex: none; max-width: 23em; color: var(--tone-dim); font-size: 38px; font-weight: var(--afo-font-weight-medium); line-height: 1.36; text-wrap: pretty; }
+
+/* --- Ledger --------------------------------------------------------------------------- */
+
+/* One value at full size against the record that answers it. The imbalance is the argument. */
+.ledger-keep { row-gap: 12px; padding-top: 48px; }
+.ledger-label { flex: none; color: var(--tone-dim); font-size: 34px; font-weight: var(--afo-font-weight-semibold); line-height: 1.25; }
+.ledger-keep .poster { letter-spacing: -.05em; line-height: .8; }
+.ledger-leave { flex: none; margin-top: 64px; }
+.ledger-rows { margin-top: 20px; border-top: 2px solid var(--tone-rule); }
+.ledger-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 40px; border-bottom: 2px solid var(--tone-rule); padding-block: 22px; font-family: var(--afo-font-family-display); font-size: 50px; font-weight: var(--afo-font-weight-semibold); letter-spacing: -.02em; line-height: 1.02; text-transform: uppercase; }
+.ledger-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.ledger-row dt { color: var(--tone-dim); text-wrap: balance; }
+.ledger-row dd { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* --- Product -------------------------------------------------------------------------- */
+
+/* Split: copy on the floor of the left column, the object standing full height on the right. */
+.product { display: grid; min-height: 0; flex: 1; }
+.product[data-layout="split"] { grid-template-columns: minmax(0, 1fr) 53%; grid-template-rows: minmax(0, 1fr); column-gap: 56px; padding-top: 56px; }
+/* Stacked: the headline across the full width, the object in everything left below it. */
+.product[data-layout="stacked"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); row-gap: 60px; padding-top: 56px; }
+.product[data-layout="stacked"] .product-copy { flex: none; }
+/* Under the copy the object keeps one distance from it on every canvas, so it hangs from the top. */
+.product[data-layout="stacked"] .product-object { align-items: flex-start; }
+.product-object { display: flex; min-width: 0; min-height: 0; align-items: center; justify-content: center; }
+/* Like the copy, the object stands on the floor of the canvas. */
+.product[data-layout="split"] .product-object { align-items: flex-end; justify-content: flex-end; }
+/* A bleeding object starts under the copy and runs off the bottom edge, past the safe area. */
+.product-object[data-mode="bleed"] { align-items: flex-start; margin-bottom: calc(var(--safe-bottom) * -1); }
+
+/* On chalk the dark object needs a floor to stand on; on ink its own edge is enough. */
+.canvas[data-tone="chalk"] .fit-box > * { box-shadow: 0 28px 60px color-mix(in srgb, var(--afo-color-ink-void) 24%, transparent), 0 6px 14px color-mix(in srgb, var(--afo-color-ink-void) 12%, transparent); }
+.canvas[data-tone="void"] .phone-shell { box-shadow: 0 0 0 1px color-mix(in srgb, var(--afo-color-brand-light) 16%, transparent); }
+
+/* --- Render page ---------------------------------------------------------------------- */
+
+.render-page { display: flex; width: max-content; flex-direction: column; }
+.render-error { max-width: 60ch; padding: 48px; color: var(--afo-color-text-primary); font-family: var(--afo-font-family-body); font-size: 16px; line-height: 1.6; }
+.render-error li { margin-top: 8px; }
+@media print {
+  /* Chromium rounds the PDF page a fraction taller than the canvas; the shadow fills that sliver. */
+  .render-page .canvas { break-after: page; break-inside: avoid; box-shadow: 0 2px 0 var(--tone-ground); }
+}
