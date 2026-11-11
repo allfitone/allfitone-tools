@@ -279,10 +279,13 @@ export function FitBox({ children, className, rotate = 0, mode = "contain", shar
       // Text re-wraps by a pixel or two once zoomed; a hair of slack keeps the object inside.
       const scale = Math.floor(Math.min(wanted * 0.994, max) * 1000) / 1000;
 
-      // The holder takes the rotated bounds, so the slot aligns what is seen, not the unrotated box.
-      holder.style.width = `${boundsWidth * scale}px`;
-      holder.style.height = `${boundsHeight * scale}px`;
       inner.style.zoom = String(scale);
+      // Zoomed, the object can lay out a pixel taller than it measured, so it is measured again.
+      const zoomedWidth = inner.offsetWidth;
+      const zoomedHeight = inner.offsetHeight;
+      // The holder takes the rotated bounds, so the slot aligns what is seen, not the unrotated box.
+      holder.style.width = `${(zoomedWidth * Math.cos(angle) + zoomedHeight * Math.sin(angle)) * scale}px`;
+      holder.style.height = `${(zoomedHeight * Math.cos(angle) + zoomedWidth * Math.sin(angle)) * scale}px`;
       inner.dataset.fit = "done";
       fits += 1;
     };
