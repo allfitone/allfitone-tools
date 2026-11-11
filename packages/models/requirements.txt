@@ -1,0 +1,12 @@
+# The Python the tools' models run on: Whisper for transcription and PyTorch for the matte.
+#
+# Create the environment once, from packages/models, with Python 3.12:
+#
+#   py -3.12 -m venv .venv
+#   .venv\Scripts\python -m pip install --no-cache-dir -r requirements.txt
+#
+# PyTorch comes from its own index so that it is the CUDA build, not the CPU one.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+numpy==2.5.4
+openai-whisper==20250625

@@ -20,8 +20,8 @@ npm install
 npx playwright install chromium   # used by tools/social and tools/video to render
 ```
 
-`tools/video` also needs ffmpeg on the PATH and, for takes to camera, a Python
-environment; see its README.
+`tools/video` also needs ffmpeg on the PATH. Cutting a person out of a take or a
+photograph needs the Python environment of [`packages/models`](packages/models/README.md).
 
 ## Commands
 
@@ -40,6 +40,7 @@ Run from the repository root.
 ```text
 tools/      one folder per tool, each with its own package.json, README and commands
 packages/   code two or more tools share: brand-kit (styles, mockups, copy rules, audit)
+            and models (the Python environment and the matting model)
 ```
 
 A tool is self-contained. It never imports from another tool: what two tools need

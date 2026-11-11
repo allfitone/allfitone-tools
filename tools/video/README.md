@@ -20,13 +20,8 @@ From the repository root, `npm install` and `npx playwright install chromium`.
 ffmpeg and ffprobe must be on the PATH.
 
 Motion graphics and clips need nothing else. A take to camera also needs the Python
-environment that transcribes it and cuts the person out:
-
-```bash
-cd tools/video
-py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install --no-cache-dir -r python\requirements.txt
-```
+environment that transcribes it and cuts the person out. It belongs to the whole
+repository and is set up once; see [`packages/models`](../../packages/models/README.md).
 
 `npm run video doctor` says what this machine has and what is missing.
 
@@ -250,14 +245,14 @@ composition plays over the result.
   frame, which is what makes a render repeatable. It is younger than 1.0 and changes
   fast, hence the exact version. Its usage reporting is switched off on every call.
 - **`gsap`**, pinned: the animation library a HyperFrames composition is driven by.
-- **PyTorch and `openai-whisper`** (Python, in `.venv`, never committed): the word-level
-  transcript a take is cut and captioned on. Node has no equivalent that runs on the GPU.
+- **PyTorch and `openai-whisper`** (Python, in the environment of `packages/models`): the
+  word-level transcript a take is cut and captioned on. Node has no equivalent that runs
+  on the GPU.
 - **RobustVideoMatting** (GPL-3.0): cuts the person out for text set behind them. The
   matte pass downloads its weights into the studio's `work/_models/` the first time. It
   runs as a separate program and must never be copied into this repository.
 
-This tool is the one place in the repository where Python is used, and only to run
-those two models.
+The scripts that run those two models are in `python/`. Nothing else here is Python.
 
 ## Verification
 

@@ -9,7 +9,9 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-import { pythonBinary, toolRoot } from "./paths.ts";
+import { pythonArgs, pythonBinary } from "@allfitone-tools/models/python.ts";
+
+import { toolRoot } from "./paths.ts";
 
 export class RunError extends Error {}
 
@@ -103,7 +105,7 @@ export function hyperframes(args: string[], options: RunOptions = {}): Promise<R
   });
 }
 
+/** Runs one of this tool's scripts in the repository's Python environment. */
 export function python(script: string, args: string[], options: RunOptions = {}): Promise<RunResult> {
-  // -I keeps the interpreter from importing anything out of the folders it is pointed at.
-  return run(pythonBinary(), ["-I", "-X", "utf8", script, ...args], options);
+  return run(pythonBinary(), pythonArgs(script, args), options);
 }

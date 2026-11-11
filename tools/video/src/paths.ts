@@ -74,9 +74,3 @@ export function videoFolders(studio: Studio, slug: string): VideoFolders {
     pass: (name) => path.join(work, `${String(passNames.indexOf(name) + 1).padStart(2, "0")}-${name}`),
   };
 }
-
-/** The virtual environment the Python passes run in. */
-export function pythonBinary(): string {
-  const venv = path.join(toolRoot, ".venv");
-  return process.platform === "win32" ? path.join(venv, "Scripts", "python.exe") : path.join(venv, "bin", "python");
-}

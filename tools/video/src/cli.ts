@@ -32,6 +32,8 @@ import { mkdir, rm, statfs, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { environment, pythonBinary } from "@allfitone-tools/models/python.ts";
+
 import { build, buildFiles, buildInputs } from "./passes/build.ts";
 import { captions, captionsFile, captionsInputs } from "./passes/captions.ts";
 import { applyCut, cutFiles, cutInputs, proposeCut } from "./passes/cut.ts";
@@ -41,7 +43,7 @@ import { render } from "./passes/render.ts";
 import { sound, soundInputs } from "./passes/sound.ts";
 import { approve, forget, reviewed, statusOf } from "./passes/state.ts";
 import { transcribe, transcribeInputs } from "./passes/transcribe.ts";
-import { findStudio, passNames, pythonBinary, videoFolders, videosRoot } from "./paths.ts";
+import { findStudio, passNames, videoFolders, videosRoot } from "./paths.ts";
 import type { PassName } from "./paths.ts";
 import { slugPattern } from "./recipe/schema.ts";
 import { formatIds } from "./recipe/types.ts";
@@ -212,7 +214,7 @@ async function doctor(): Promise<void> {
   await attempt("ffmpeg", () => version("ffmpeg", ["-version"]), "not on the PATH; every pass needs it");
   await attempt("ffprobe", () => version("ffprobe", ["-version"]), "not on the PATH");
   await attempt("hyperframes", async () => (await hyperframes(["--version"])).stdout.trim(), "the pinned renderer is not installed; run npm install");
-  await attempt("python", () => version(pythonBinary(), ["-I", "--version"]), `no environment at ${path.dirname(path.dirname(pythonBinary()))}; see python/requirements.txt (needed for takes only)`);
+  await attempt("python", () => version(pythonBinary(), ["-I", "--version"]), `no environment at ${environment}; see packages/models/README.md (needed for takes only)`);
   await attempt(
     "torch",
     async () => (await run(pythonBinary(), ["-I", "-c", "import torch, whisper; print(torch.__version__, '| GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'none, will run on the CPU')"])).stdout.trim(),

@@ -8,7 +8,7 @@ playwright-report/
 .env*
 !.env.example
 
-# tools/video: the Python environment, a machine's own studio path, the renderer's cache
+# The Python environment of packages/models, a machine's own studio path, the renderer's cache
 .venv/
 __pycache__/
 studio.local.json

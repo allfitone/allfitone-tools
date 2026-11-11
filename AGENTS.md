@@ -35,8 +35,9 @@ packages/       code that two or more tools share
   check to silence an error.
 - Scripts run on Node's own TypeScript support (`node file.ts`): no enums, no
   parameter properties, and `.ts` extensions in imports.
-- Python is used in one place only: `tools/video/python`, to run the transcription
-  and matting models. Everything else there, and every other tool, is TypeScript.
+- Python is used only to run models that have no equal in Node (transcription,
+  matting). A tool keeps those scripts in its own `python/` folder and runs them in
+  the one environment of `packages/models`. Everything else is TypeScript.
 - File header docblocks explain what a module is for and why it is shaped that way.
   Other comments are two lines at most and say what the code cannot.
 - Design system packages are pinned to an exact published version. Do not link this
