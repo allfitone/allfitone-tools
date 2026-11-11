@@ -1,0 +1,2 @@
+/* Layer order must be set before the design system and Tailwind stylesheets load. */
+@layer properties, afo-base, theme, base, components, utilities;

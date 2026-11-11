@@ -1,0 +1,4 @@
+/* What the fitting components in `fit.tsx` need to measure: one line per span, a holder for rotated bounds. */
+.poster-line { display: block; white-space: nowrap; }
+.fit-holder { display: grid; flex: none; place-items: center; }
+.fit-box { flex: none; }

@@ -1,0 +1,55 @@
+/*
+ * Product mockups: the Allfit Space phone, the Allfit Studio review panel and the Fitness ID card.
+ *
+ * Copied on purpose from the landing's `globals.css`, without its breakpoints: a piece is a
+ * fixed canvas, so each object has one layout at one natural width and the template scales
+ * it whole. The mockups are always dark, whatever tone they sit on.
+ */
+
+.phone-shell,
+.studio-shell,
+.fid-card { --mock-type-label: .6875rem; flex: none; color: var(--afo-color-neutral-white); font-family: var(--afo-font-family-body); }
+
+.mock-eyebrow { font-size: var(--mock-type-label); font-weight: var(--afo-font-weight-extrabold); letter-spacing: .08em; line-height: 1.3; text-transform: uppercase; }
+.mock-label { font-size: var(--mock-type-label); font-weight: var(--afo-font-weight-extrabold); letter-spacing: .06em; line-height: 1.3; text-transform: uppercase; }
+.mock-body { font-size: .6875rem; line-height: 1.45; }
+
+/* Allfit Space phone. Exercises are hairline rows; sets are short marks, filled once logged. */
+.phone-shell { width: 300px; border: 7px solid var(--afo-color-ink-void); border-radius: var(--afo-radius-device); background: var(--afo-color-ink-void); padding: 7px; }
+.phone-screen { overflow: hidden; border-radius: var(--afo-radius-4xl); background: var(--afo-color-ink-panel); padding: var(--afo-space-5); }
+.phone-island { width: 78px; height: 15px; margin-inline: auto; border-radius: var(--afo-radius-pill); background: var(--afo-color-neutral-black); }
+/* A screen whose contents can travel: the window reaches the screen's edges and starts under the island. */
+.phone-view { overflow: hidden; margin: var(--afo-space-3) calc(var(--afo-space-5) * -1) calc(var(--afo-space-5) * -1); padding: 0 var(--afo-space-5) var(--afo-space-5); }
+.phone-view > .phone-scroll > :first-child { margin-top: var(--afo-space-3); }
+.space-exercises { margin-top: var(--afo-space-5); border-top: 1px solid color-mix(in srgb, var(--afo-color-neutral-white) 12%, transparent); }
+.space-exercise { display: flex; align-items: center; justify-content: space-between; gap: var(--afo-space-3); border-bottom: 1px solid color-mix(in srgb, var(--afo-color-neutral-white) 12%, transparent); padding-block: 11px; }
+.space-exercise[data-state='done'] { color: color-mix(in srgb, var(--afo-color-neutral-white) 56%, transparent); }
+.space-set-marks { display: flex; flex: none; gap: 4px; }
+.space-set-mark { width: 14px; height: 5px; border-radius: var(--afo-radius-pill); background: color-mix(in srgb, var(--afo-color-neutral-white) 18%, transparent); }
+.space-set-mark-done { background: var(--afo-color-brand-primary); }
+
+/* Allfit Studio review panel. Void inside, so it reads as a screen on any ground. */
+.studio-shell { --mock-type-label: .75rem; width: 860px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--afo-color-brand-light) 18%, transparent); border-radius: var(--afo-radius-panel); background: var(--afo-color-ink-void); }
+.studio-shell .mock-body { font-size: .8125rem; }
+.studio-topbar { display: flex; height: 52px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--afo-color-border-subtle); padding-inline: var(--afo-space-5); background: color-mix(in srgb, var(--afo-color-ink-panel) 72%, transparent); }
+.studio-main { min-width: 0; padding: var(--afo-space-5); }
+.studio-shared-person { display: flex; min-width: 0; align-items: center; gap: var(--afo-space-3); }
+.studio-shared-avatar { display: flex; flex: none; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: var(--afo-radius-circle); background: color-mix(in srgb, var(--afo-color-brand-primary) 14%, transparent); color: var(--afo-color-brand-primary); font-family: var(--afo-font-family-display); font-size: 1rem; font-weight: var(--afo-font-weight-bold); }
+.studio-panel { min-width: 0; border: 1px solid var(--afo-color-border-subtle); border-radius: var(--afo-radius-control); background: color-mix(in srgb, var(--afo-color-neutral-white) 2%, transparent); padding: 14px; }
+.studio-review-head { display: flex; align-items: center; justify-content: space-between; gap: var(--afo-space-4); }
+.studio-review-action { display: inline-flex; min-height: 36px; align-items: center; gap: var(--afo-space-2); border: 1px solid color-mix(in srgb, var(--afo-color-neutral-white) 18%, transparent); border-radius: var(--afo-radius-pill); padding-inline: 14px; color: var(--afo-color-neutral-white); }
+.studio-review-grid { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: var(--afo-space-3); margin-top: var(--afo-space-5); }
+.studio-review-row { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.1fr); align-items: center; gap: var(--afo-space-1) var(--afo-space-4); border-bottom: 1px solid color-mix(in srgb, var(--afo-color-neutral-white) 8%, transparent); padding-block: 12px; }
+.studio-review-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.studio-review-columns { padding-block: 10px; color: color-mix(in srgb, var(--afo-color-neutral-white) 56%, transparent); }
+
+/* Fitness ID card. The cyan foot is the payoff; the list carries no label or index. */
+.fid-card { position: relative; width: 400px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--afo-color-brand-primary) 20%, transparent); border-radius: var(--afo-radius-panel); background: var(--afo-color-ink-panel); padding: var(--afo-space-6) var(--afo-space-6) 0; }
+.fid-card-head { display: flex; align-items: center; gap: var(--afo-space-3); }
+.fid-card-title { font-family: var(--afo-font-family-display); font-size: 1.25rem; font-weight: var(--afo-font-weight-bold); letter-spacing: .02em; line-height: 1; text-transform: uppercase; }
+.fid-card-list { margin-top: var(--afo-space-6); }
+.fid-card-row { border-top: 1px solid var(--afo-color-border-subtle); padding-block: var(--afo-space-3); font-family: var(--afo-font-family-display); font-size: 1.4rem; font-weight: var(--afo-font-weight-semibold); letter-spacing: var(--afo-letter-spacing-tight); line-height: 1.05; text-transform: uppercase; }
+.fid-card-foot { margin-inline: calc(var(--afo-space-6) * -1); margin-top: var(--afo-space-6); background: var(--afo-color-brand-primary); padding: var(--afo-space-4) var(--afo-space-6); color: var(--afo-color-ink-void); font-size: var(--mock-type-label); font-weight: var(--afo-font-weight-extrabold); letter-spacing: .14em; text-transform: uppercase; }
+/* Wide: the same list in two columns, for a slot that is broader than it is tall. */
+.fid-card[data-columns="2"] { width: 660px; }
+.fid-card[data-columns="2"] .fid-card-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--afo-space-6); }

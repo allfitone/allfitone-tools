@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* Tailwind scans the tool that imports this file; the shared components live here. */
+@source "..";
+
+/* The same bridge the landings use: Tailwind utilities read the design system tokens. */
+@theme inline {
+  --color-void: var(--afo-color-ink-void);
+  --color-panel: var(--afo-color-ink-panel);
+  --color-chalk: var(--afo-color-neutral-chalk);
+  --color-bolt: var(--afo-color-brand-primary);
+  --font-sans: var(--afo-font-family-body);
+  --font-display: var(--afo-font-family-display);
+}
+
+:root {
+  --afo-app-font-display: "Barlow Condensed";
+  --afo-app-font-body: "Manrope Variable";
+}
+
+html, body { margin: 0; }

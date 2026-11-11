@@ -1,0 +1,26 @@
+/*
+ * Tones: the ground a canvas sits on. A template reads its colours through `--tone-*` and
+ * never names one of its own, so a palette change in the design system reaches every piece.
+ */
+
+[data-tone="void"] {
+  --tone-ground: var(--afo-color-ink-void);
+  --tone-text: var(--afo-color-neutral-chalk);
+  --tone-dim: color-mix(in srgb, var(--afo-color-neutral-chalk) 62%, transparent);
+  --tone-rule: color-mix(in srgb, var(--afo-color-neutral-chalk) 20%, transparent);
+  --tone-accent: var(--afo-color-brand-primary);
+}
+[data-tone="chalk"] {
+  --tone-ground: var(--afo-color-neutral-chalk);
+  --tone-text: var(--afo-color-ink-void);
+  --tone-dim: color-mix(in srgb, var(--afo-color-ink-void) 66%, transparent);
+  --tone-rule: color-mix(in srgb, var(--afo-color-ink-void) 18%, transparent);
+  --tone-accent: var(--afo-color-ink-void);
+}
+[data-tone="signal"] {
+  --tone-ground: var(--afo-color-brand-primary);
+  --tone-text: var(--afo-color-ink-void);
+  --tone-dim: color-mix(in srgb, var(--afo-color-ink-void) 74%, transparent);
+  --tone-rule: color-mix(in srgb, var(--afo-color-ink-void) 24%, transparent);
+  --tone-accent: var(--afo-color-ink-void);
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@allfitone-tools/brand-kit",
+  "private": true,
+  "type": "module",
+  "description": "What every Allfit One tool shares: the design system seam, tones, product mockups, copy rules and the canvas audit.",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@allfitone/react": "0.16.0",
+    "@fontsource-variable/manrope": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,23 @@
+# brand-kit
+
+What the tools in this repository share, so a brand change is made in one place.
+
+| Module | What it holds |
+| --- | --- |
+| `styles/design-system.css` | The design system's tokens and styles plus the brand fonts, in the order the landings load them |
+| `styles/bridge.css` | Tailwind, reading the design system tokens |
+| `styles/tones.css` | The grounds a canvas can sit on: `void`, `chalk`, `signal` |
+| `brand.ts` | The brand marks, re-exported from the design system |
+| `mockups/` | The Allfit Space phone, the Allfit Studio review panel and the Fitness ID card |
+| `copy-rules.ts` | The brand's copy rules that a pattern can hold |
+| `audit.ts` | Checks that nothing an author wrote leaves the safe area, is cut off or overlaps |
+
+This package is the only one that depends on `@allfitone/react`. To move every tool to a new
+design system version, change the version here, run `npm install`, and render again.
+
+A tool imports modules by path, with the extension:
+
+```ts
+import { BrandLockup } from "@allfitone-tools/brand-kit/brand.ts";
+import "@allfitone-tools/brand-kit/styles/design-system.css";
+```
