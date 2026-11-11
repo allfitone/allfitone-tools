@@ -1,0 +1,161 @@
+/**
+ * The recipe contract: what a `video.json` may say, how its moments become seconds, and
+ * that the videos in the repository can be planned. None of this needs a browser, ffmpeg
+ * or the studio folder.
+ */
+
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { ClockError, beatAt, beatTime, musicGrid, noGrid, resolveMoment, resolveSpan, snap, tempoGrid } from "../src/recipe/clock.ts";
+import { planVideo } from "../src/recipe/plan.ts";
+import { parseRecipe, publishedStrings } from "../src/recipe/schema.ts";
+import { parseTheme } from "../src/theme/theme.ts";
+
+const toolRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const readJson = (file: string): unknown => JSON.parse(readFileSync(path.join(toolRoot, file), "utf8"));
+const fps = 30;
+
+function motion(extra: Record<string, unknown> = {}) {
+  return {
+    lang: "es",
+    formats: ["vertical"],
+    tempo: { bpm: 120 },
+    scenes: [
+      { type: "slam", hits: [["Uno"], ["dos"]], hold: { beats: 2 } },
+      { type: "signoff", tone: "void", enter: "flash", duration: { beats: 4 } },
+    ],
+    ...extra,
+  };
+}
+
+test("the theme in the repository is valid", () => {
+  assert.deepEqual(parseTheme(readJson("style/theme.json")).errors, []);
+});
+
+test("a theme with a value of the wrong kind is refused", () => {
+  const theme = readJson("style/theme.json") as { fps: unknown };
+  theme.fps = "thirty";
+  const { errors } = parseTheme(theme);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0] ?? "", /fps/);
+});
+
+test("every video in the repository is valid, and the motion-graphics ones can be planned", () => {
+  for (const folder of readdirSync(path.join(toolRoot, "videos"))) {
+    const { recipe, errors } = parseRecipe(readJson(`videos/${folder}/video.json`));
+    assert.deepEqual(errors, [], folder);
+    assert.ok(recipe);
+    assert.ok(publishedStrings(recipe).length > 0, folder);
+    // A video with footage or detected music is planned once the studio has its files.
+    if (recipe.footage || !recipe.tempo) continue;
+    const planned = planVideo(recipe, { grid: tempoGrid(recipe.tempo.bpm), fps });
+    assert.deepEqual(planned.errors, [], folder);
+  }
+});
+
+test("a minimal recipe is accepted and an unknown key is named", () => {
+  assert.deepEqual(parseRecipe(motion()).errors, []);
+  const { errors } = parseRecipe(motion({ colour: "red" }));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0] ?? "", /colour/);
+});
+
+test("the brand name written alone is refused, and the domain is not", () => {
+  const signoff = (line: string) => motion({ scenes: [{ type: "signoff", tone: "void", line: [line], handle: "allfit.one", duration: 2 }] });
+  const { recipe, errors } = parseRecipe(signoff("Entrena con Allfit"));
+  assert.equal(recipe, null);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0] ?? "", /never "Allfit" on its own/);
+  assert.deepEqual(parseRecipe(signoff("Entrena con Allfit One")).errors, []);
+});
+
+test("scenes follow one another on the beat", () => {
+  const { recipe } = parseRecipe(motion());
+  assert.ok(recipe);
+  const { plan, errors } = planVideo(recipe, { grid: tempoGrid(120), fps });
+  assert.deepEqual(errors, []);
+  assert.ok(plan);
+  // Two hits of a beat each, then held two beats, at 120 BPM: the sign-off starts on beat 4.
+  assert.deepEqual(plan.scenes.map((scene) => scene.start), [0, 2]);
+  assert.equal(plan.duration, 4);
+});
+
+test("a phrase lands a word per beat, and a deck gives each screen its turn", () => {
+  const { recipe, errors } = parseRecipe(
+    motion({
+      scenes: [
+        { type: "phrase", tone: "void", lines: ["Cada vez", "que cambias,"], hold: { beats: 1 } },
+        {
+          type: "screens",
+          tone: "chalk",
+          every: { beats: 4 },
+          screens: [
+            { title: ["Uno"], mockup: "space-session" },
+            { title: ["Dos"], mockup: "fitness-id" },
+          ],
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(errors, []);
+  assert.ok(recipe);
+  const { plan } = planVideo(recipe, { grid: tempoGrid(120), fps });
+  assert.ok(plan);
+  const [phrase, deck] = plan.scenes;
+  assert.deepEqual(phrase?.marks, [0, 0.5, 1, 1.5]);
+  // Four words of a beat each and one more beat held, at 120 BPM: the deck starts on beat 5.
+  assert.deepEqual(deck?.marks, [2.5, 4.5]);
+  assert.equal(plan.duration, 6.5);
+});
+
+test("chips need enough labels and a highlight that is one of them; a deck needs two screens", () => {
+  const chips = (extra: Record<string, unknown>) => motion({ scenes: [{ type: "chips", tone: "void", items: ["Objetivos", "Marcas personales", "Logros"], duration: 4, ...extra }] });
+  assert.deepEqual(parseRecipe(chips({ highlight: "Logros" })).errors, []);
+  assert.match(parseRecipe(chips({ highlight: "Otra cosa" })).errors.join("\n"), /highlight/);
+  assert.match(parseRecipe(chips({ items: ["Una", "Dos"] })).errors.join("\n"), /3 to 12/);
+  const alone = motion({ scenes: [{ type: "screens", tone: "void", every: 2, screens: [{ title: ["Uno"], mockup: "fitness-id" }] }] });
+  assert.match(parseRecipe(alone).errors.join("\n"), /at least two/);
+});
+
+test("a recipe timed in beats needs a tempo or music", () => {
+  const { recipe } = parseRecipe(motion({ tempo: undefined }));
+  assert.ok(recipe);
+  const { plan, errors } = planVideo(recipe, { grid: noGrid, fps });
+  assert.equal(plan, null);
+  assert.match(errors.join("\n"), /neither music with detected beats nor a tempo/);
+});
+
+test("a moment on a word needs a take, and finds the word whatever its accents and case", () => {
+  const words = [
+    { text: "Tu", start: 0.2, end: 0.4 },
+    { text: "sesión,", start: 0.4, end: 0.9 },
+    { text: "tu", start: 1.2, end: 1.3 },
+    { text: "sesión.", start: 1.3, end: 1.8 },
+  ];
+  const clock = { grid: noGrid, fps, words };
+  assert.equal(resolveMoment({ word: "sesion" }, clock), snap(0.4, fps));
+  assert.equal(resolveMoment({ word: "SESIÓN", nth: 2, edge: "end" }, clock), snap(1.8, fps));
+  assert.throws(() => resolveMoment({ word: "gimnasio" }, clock), ClockError);
+  assert.throws(() => resolveMoment({ word: "sesión" }, { ...clock, words: [] }), ClockError);
+});
+
+test("detected beats carry the clock, and the tempo carries on past the last one", () => {
+  const grid = musicGrid([0.52, 1.0, 1.5, 2.02], 120, 0.5);
+  assert.deepEqual(grid.beats.map((beat) => Number(beat.toFixed(2))), [0.02, 0.5, 1, 1.52]);
+  assert.equal(Number(beatTime(grid, 3).toFixed(2)), 1.52);
+  assert.equal(Number(beatTime(grid, 5).toFixed(2)), 2.52);
+  assert.equal(Math.round(beatAt(grid, beatTime(grid, 2))), 2);
+  // Four beats from beat 1 land on beat 5, on a whole frame.
+  const span = resolveSpan({ beats: 4 }, 0.5, { grid, fps, words: [] });
+  assert.equal(span, snap(2.52 - 0.5, fps));
+});
+
+test("a first beat the detector missed is put back", () => {
+  const grid = musicGrid([0.5, 1.0, 1.5], 120, 0);
+  assert.equal(grid.beats[0], 0);
+  assert.equal(grid.beats.length, 4);
+});

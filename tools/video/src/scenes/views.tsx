@@ -1,0 +1,410 @@
+/**
+ * The scenes and overlays as markup, drawn at rest.
+ *
+ * Each view lays out the last frame of its scene: everything in place, nothing moving. The
+ * pieces that move carry a `data-part` name, which `motion.ts` animates, and the pieces an
+ * author wrote carry `data-audit`, which the audit measures against the safe area.
+ *
+ * - `slam`: one word or short line per hit, each on its own ground.
+ * - `phrase`: a sentence that builds a word at a time and stays.
+ * - `statement`: a headline and nothing to compete with it.
+ * - `versus`: one value at full size against the list that answers it.
+ * - `product`: a headline and the product, shown working.
+ * - `screens`: several of those in one shot, each in front of the last.
+ * - `chips`: rows of labels crossing the frame, one of them lit.
+ * - `figure`: a number that counts up to its value.
+ * - `signoff`: the brand, to close.
+ */
+
+import { BrandLockup, BrandLogo } from "@allfitone-tools/brand-kit/brand.ts";
+import { FitBox, FitText } from "@allfitone-tools/brand-kit/fit.tsx";
+import { mockupCopy } from "@allfitone-tools/brand-kit/mockups/data.ts";
+import { FitnessIdCard, SpaceSessionMockup, StudioReviewMockup } from "@allfitone-tools/brand-kit/mockups/mockups.tsx";
+import type { ReactNode } from "react";
+
+import { wordsOf } from "../recipe/plan.ts";
+import type { PlannedCaption, PlannedOverlay, PlannedScene } from "../recipe/plan.ts";
+import type { ChipsScene, FigureScene, Lang, PhraseScene, ProductScene, Screen, ScreensScene, SignoffScene, SlamScene, StatementScene, Tone, VersusScene } from "../recipe/types.ts";
+import type { Format, Theme } from "../theme/theme.ts";
+import { dealChips } from "./chips.ts";
+import { odometer } from "./odometer.ts";
+
+interface ViewProps<T> {
+  planned: PlannedScene;
+  scene: T;
+  format: Format;
+  lang: Lang;
+  theme: Theme;
+}
+
+const slamTones: Tone[] = ["void", "signal", "chalk"];
+
+function Shell({ planned, tone, children }: { planned: PlannedScene; tone?: Tone; children: ReactNode }) {
+  return (
+    <section className="scene" id={planned.id} data-owner={planned.id} data-scene={planned.scene.type} data-tone={tone}>
+      <div className="scene-body" id={`${planned.id}-body`}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** The brand, once per scene. On the cyan ground the lockup would vanish, so the mark stands alone. */
+function Brand({ tone }: { tone: Tone }) {
+  return (
+    <header className="brand" data-audit="brand">
+      {tone === "signal" ? <BrandLogo variant="ink" title="Allfit One" /> : <BrandLockup surface={tone === "void" ? "dark" : "light"} title="Allfit One" />}
+    </header>
+  );
+}
+
+function Slam({ planned, scene }: ViewProps<SlamScene>) {
+  const cycle = scene.tones ?? slamTones;
+  return (
+    <Shell planned={planned}>
+      {scene.hits.map((lines, index) => (
+        <div key={index} className="slam-hit" data-part="hit" data-tone={cycle[index % cycle.length]}>
+          <div className="scene-safe">
+            <div className="slam-word" data-part="word">
+              <FitText lines={lines} className="poster" fitHeight max={880} audit={`hit ${index + 1}`} />
+            </div>
+          </div>
+        </div>
+      ))}
+    </Shell>
+  );
+}
+
+/** A word carries its mark as a second copy of itself, on the plate, which the timeline wipes off. */
+function Phrase({ planned, scene }: ViewProps<PhraseScene>) {
+  const words = wordsOf(scene.lines);
+  return (
+    <Shell planned={planned} tone={scene.tone}>
+      <div className="scene-safe">
+        <Brand tone={scene.tone} />
+        <div className="stack phrase">
+          <FitText
+            lines={scene.lines}
+            className="poster"
+            fitHeight
+            audit="phrase"
+            renderLine={(_, line) =>
+              (words[line] ?? []).flatMap((word, index) => [
+                index > 0 ? " " : null,
+                <span key={index} className="phrase-word" data-part="word">
+                  {word}
+                  <span className="phrase-mark" data-part="mark" aria-hidden="true">
+                    {word}
+                  </span>
+                </span>,
+              ])
+            }
+          />
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+function Statement({ planned, scene }: ViewProps<StatementScene>) {
+  return (
+    <Shell planned={planned} tone={scene.tone}>
+      <div className="scene-safe">
+        <Brand tone={scene.tone} />
+        <div className="stack">
+          <FitText lines={scene.title} className="poster" fitHeight audit="headline" />
+          {scene.body && (
+            <p className="body" data-part="body" data-audit="body">
+              {scene.body}
+            </p>
+          )}
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+function Versus({ planned, scene }: ViewProps<VersusScene>) {
+  return (
+    <Shell planned={planned} tone={scene.tone}>
+      <div className="scene-safe">
+        <Brand tone={scene.tone} />
+        <div className="stack versus-keep">
+          <p className="label" data-audit="keep label">
+            {scene.keep.label}
+          </p>
+          <div className="versus-value" data-part="value">
+            <FitText lines={[scene.keep.value]} className="poster" fitHeight max={640} audit="keep value" />
+          </div>
+        </div>
+        <div className="versus-leave">
+          <p className="label" data-part="leave" data-audit="leave label">
+            {scene.leave.label}
+          </p>
+          <dl className="versus-rows" data-audit="rows">
+            {scene.leave.rows.map((row) => (
+              <div key={row.label} className="versus-row" data-part="row">
+                <dt>{row.label}</dt>
+                <dd>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+function Mockup({ screen, lang, stacked }: { screen: Screen; lang: Lang; stacked: boolean }) {
+  const copy = mockupCopy[lang];
+  switch (screen.mockup) {
+    case "space-session":
+      return <SpaceSessionMockup copy={copy} scroll />;
+    case "studio-review":
+      return <StudioReviewMockup copy={copy} person={screen.person ?? copy.person} />;
+    case "fitness-id":
+      return <FitnessIdCard copy={copy} columns={stacked ? 2 : 1} />;
+  }
+}
+
+/** A headline and the product it is about, laid out for the object's shape and the frame's. */
+function Showcase({ screen, format, lang }: { screen: Screen; format: Format; lang: Lang }) {
+  // The wide panel always lies under the headline, the card wherever the frame is taller
+  // than wide, the phone only on the vertical frame.
+  const tall = format.height / format.width >= 1.6;
+  const portrait = format.height / format.width >= 1.2;
+  const stacked = screen.mockup === "studio-review" || (screen.mockup === "fitness-id" && portrait) || tall;
+  // A whole phone on the vertical frame would be a thumbnail, so it runs off the bottom instead.
+  const bleed = screen.mockup === "space-session" && tall;
+
+  return (
+    <div className="product" data-layout={stacked ? "stacked" : "split"}>
+      <div className="stack product-copy" data-part="copy">
+        <FitText lines={screen.title} className="poster" fitHeight={!stacked} max={stacked ? 170 : 220} audit="headline" />
+        {screen.body && (
+          <p className="body" data-part="body" data-audit="body">
+            {screen.body}
+          </p>
+        )}
+      </div>
+      <FitBox className="product-object" rotate={screen.mockup === "space-session" ? 2 : 0} mode={bleed ? "bleed" : "contain"} audit="mockup">
+        <Mockup screen={screen} lang={lang} stacked={stacked} />
+      </FitBox>
+    </div>
+  );
+}
+
+function Product({ planned, scene, format, lang }: ViewProps<ProductScene>) {
+  return (
+    <Shell planned={planned} tone={scene.tone}>
+      <div className="scene-safe">
+        <Brand tone={scene.tone} />
+        <Showcase screen={scene} format={format} lang={lang} />
+      </div>
+    </Shell>
+  );
+}
+
+/** Every screen is laid out in the same place; each owns its parts, so they are timed apart. */
+function Screens({ planned, scene, format, lang }: ViewProps<ScreensScene>) {
+  return (
+    <Shell planned={planned} tone={scene.tone}>
+      <div className="scene-safe">
+        <Brand tone={scene.tone} />
+        <div className="screens">
+          {scene.screens.map((screen, index) => (
+            <div key={index} className="screens-item" id={`${planned.id}-i${index}`} data-owner={`${planned.id}-i${index}`}>
+              <Showcase screen={screen} format={format} lang={lang} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+function Chip({ label }: { label: string }) {
+  return <span className="chip">{label}</span>;
+}
+
+function Chips({ planned, scene, format }: ViewProps<ChipsScene>) {
+  const rows = dealChips(scene.items, scene.highlight, format.height / format.width >= 1.6 ? 5 : 3);
+  return (
+    <Shell planned={planned} tone={scene.tone}>
+      <div className="scene-safe">
+        <Brand tone={scene.tone} />
+        <div className="chips">
+          {scene.title && <FitText lines={scene.title} className="poster" fitHeight max={190} audit="headline" />}
+          <div className="chips-rows">
+            {rows.map((row, index) =>
+              row.key ? (
+                <div key={index} className="chips-row" data-part="row" data-key="">
+                  <span className="chips-side">
+                    {row.chips.map((label, position) => (
+                      <Chip key={position} label={label} />
+                    ))}
+                  </span>
+                  <span className="chip" data-part="highlight" data-audit="highlight">
+                    {row.key.label}
+                    <span className="chip-mark" data-part="mark" aria-hidden="true">
+                      {row.key.label}
+                    </span>
+                  </span>
+                  <span className="chips-side">
+                    {row.key.after.map((label, position) => (
+                      <Chip key={position} label={label} />
+                    ))}
+                  </span>
+                </div>
+              ) : (
+                <div key={index} className="chips-row" data-part="row" aria-hidden="true">
+                  {row.chips.map((label, position) => (
+                    <Chip key={position} label={label} />
+                  ))}
+                </div>
+              ),
+            )}
+          </div>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+function Figure({ planned, scene, lang, theme }: ViewProps<FigureScene>) {
+  const columns = odometer(scene.from ?? 0, scene.value, lang, theme.motion.roll.turns);
+  return (
+    <Shell planned={planned} tone={scene.tone}>
+      <div className="scene-safe">
+        <Brand tone={scene.tone} />
+        <div className="stack figure">
+          <FitBox className="figure-slot" audit="figure" max={3}>
+            <p className="odometer" aria-label={`${scene.value}${scene.unit ? ` ${scene.unit}` : ""}`}>
+              {columns.map((column, index) =>
+                column.kind === "still" ? (
+                  <span key={index} className="odometer-still">
+                    {column.glyph}
+                  </span>
+                ) : (
+                  <span key={index} className="odometer-column">
+                    <span className="odometer-strip" data-part="strip">
+                      {column.glyphs.map((glyph, position) => (
+                        <span key={position}>{glyph}</span>
+                      ))}
+                    </span>
+                  </span>
+                ),
+              )}
+              {scene.unit && (
+                <span className="odometer-unit" data-part="unit">
+                  {scene.unit}
+                </span>
+              )}
+            </p>
+          </FitBox>
+          <p className="figure-label" data-part="label" data-audit="label">
+            {scene.label}
+          </p>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+function Signoff({ planned, scene }: ViewProps<SignoffScene>) {
+  return (
+    <Shell planned={planned} tone={scene.tone}>
+      <div className="scene-safe">
+        <div className="stack signoff">
+          <div className="signoff-mark" data-part="logo" data-audit="brand">
+            {scene.tone === "signal" ? <BrandLogo variant="ink" title="Allfit One" /> : <BrandLockup surface={scene.tone === "void" ? "dark" : "light"} title="Allfit One" />}
+          </div>
+          {scene.line && <FitText lines={scene.line} className="poster" max={230} audit="line" />}
+          {scene.handle && (
+            <p className="handle" data-part="handle" data-audit="handle">
+              {scene.handle}
+            </p>
+          )}
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+export function SceneView(props: Omit<ViewProps<never>, "scene">) {
+  const { scene } = props.planned;
+  switch (scene.type) {
+    case "slam":
+      return <Slam {...props} scene={scene} />;
+    case "phrase":
+      return <Phrase {...props} scene={scene} />;
+    case "statement":
+      return <Statement {...props} scene={scene} />;
+    case "versus":
+      return <Versus {...props} scene={scene} />;
+    case "product":
+      return <Product {...props} scene={scene} />;
+    case "screens":
+      return <Screens {...props} scene={scene} />;
+    case "chips":
+      return <Chips {...props} scene={scene} />;
+    case "figure":
+      return <Figure {...props} scene={scene} />;
+    case "signoff":
+      return <Signoff {...props} scene={scene} />;
+  }
+}
+
+/** How a scene arrives, when it is not a plain cut. The ground is what the effect is drawn in. */
+export function EnterEffect({ planned }: { planned: PlannedScene }) {
+  if (planned.enter !== "flash" && planned.enter !== "wipe") return null;
+  const scene = planned.scene;
+  const incoming = scene.type === "slam" ? (scene.tones ?? slamTones)[0] : scene.tone;
+  // Cyan is the brand's flash, except onto a cyan scene, where it would not be seen.
+  return <div className="fx" id={`fx-${planned.id}`} data-fx={planned.enter} data-ground={incoming === "signal" ? "chalk" : "signal"} />;
+}
+
+/** A panel of text on the footage. */
+export function CardView({ planned }: { planned: PlannedOverlay }) {
+  if (planned.overlay.type !== "card") return null;
+  return (
+    <div className="overlay card" id={planned.id} data-owner={planned.id} data-place={planned.overlay.place ?? "bottom"}>
+      <div className="card-panel" data-part="panel" data-audit="card" data-audit-group="front">
+        {planned.overlay.title.map((line, index) => (
+          <span key={index}>{line}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function FlashView({ planned }: { planned: PlannedOverlay }) {
+  if (planned.overlay.type !== "flash") return null;
+  return <div className="fx" id={planned.id} data-fx="flash" data-ground="signal" />;
+}
+
+/** Type set behind the person: it ignores the safe area on purpose and fills the frame's width. */
+export function BehindView({ planned }: { planned: PlannedOverlay }) {
+  if (planned.overlay.type !== "behind") return null;
+  return (
+    <div className="overlay behind" id={planned.id} data-owner={planned.id}>
+      <div className="behind-word" data-part="word">
+        <FitText lines={planned.overlay.text} className="poster" fitHeight max={900} audit="behind text" ignoreSafeArea />
+      </div>
+    </div>
+  );
+}
+
+export function CaptionView({ caption }: { caption: PlannedCaption }) {
+  return (
+    <div className="overlay caption" id={caption.id} data-owner={caption.id}>
+      <p className="cap" data-part="cap" data-audit="caption" data-audit-group="front">
+        {caption.words.map((word, index) => (
+          <span key={index} className="cap-word" data-part="w" data-key={word.key ? "" : undefined}>
+            {word.text}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}

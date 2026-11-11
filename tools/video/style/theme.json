@@ -1,0 +1,59 @@
+{
+  "fps": 30,
+  "formats": {
+    "vertical": { "width": 1080, "height": 1920, "safe": { "top": 250, "right": 150, "bottom": 480, "left": 72 } },
+    "portrait": { "width": 1080, "height": 1350, "safe": { "top": 72, "right": 72, "bottom": 72, "left": 72 } },
+    "square": { "width": 1080, "height": 1080, "safe": { "top": 72, "right": 72, "bottom": 72, "left": 72 } }
+  },
+  "motion": {
+    "blur": true,
+    "slam": { "scale": 1.42, "duration": 0.24, "ease": "expo.out" },
+    "punch": { "scale": 0.7, "duration": 0.26, "ease": "back.out(2.6)" },
+    "whip": { "travel": 118, "skew": 16, "blur": 26, "duration": 0.3, "ease": "expo.out" },
+    "rise": { "travel": 64, "duration": 0.32, "ease": "power4.out" },
+    "pulse": { "scale": 1.07, "duration": 0.3, "ease": "power3.out" },
+    "shake": { "amplitude": 26, "frames": 7 },
+    "flash": { "duration": 0.2, "ease": "power2.out" },
+    "wipe": { "duration": 0.34 },
+    "roll": { "duration": 1.1, "turns": 2, "ease": "power4.out" },
+    "zoom": { "scale": 1.14, "duration": 0.14, "ease": "power4.out" },
+    "settle": { "duration": 0.16, "ease": "power3.out" },
+    "dive": { "scale": 1.38, "blur": 22, "duration": 0.36, "ease": "expo.out" },
+    "recede": { "scale": 0.84, "peek": 64, "turn": 4, "blur": 10, "dim": 0.3, "duration": 0.4, "ease": "expo.out" },
+    "scroll": { "duration": 0.55, "ease": "expo.out" },
+    "drift": { "speed": 44 },
+    "stagger": 0.07
+  },
+  "captions": {
+    "maxWords": 3,
+    "maxChars": 18,
+    "pause": 0.35,
+    "size": 92,
+    "position": 0.6
+  },
+  "cut": {
+    "maxPause": 0.5,
+    "padBefore": 0.08,
+    "padAfter": 0.14,
+    "silenceDb": -38
+  },
+  "sound": {
+    "master": { "lufs": -14, "truePeak": -1.5 },
+    "voice": { "highpass": 80, "denoise": true, "compress": true },
+    "music": { "underVoiceDb": -12, "aloneDb": -2, "duckDb": 7, "attackMs": 40, "releaseMs": 450, "fadeOut": 0.8 },
+    "sfx": { "underVoiceDb": -20, "aloneDb": -7 },
+    "cues": {
+      "slam": "impact",
+      "punch": "hit",
+      "whip": "whoosh",
+      "flash": "hit",
+      "wipe": "whoosh",
+      "roll": "riser",
+      "land": "impact",
+      "row": "tick",
+      "signoff": "sub",
+      "word": "hit",
+      "dive": "hit"
+    }
+  }
+}

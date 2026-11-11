@@ -1,0 +1,70 @@
+{
+  "lang": "es",
+  "formats": ["vertical", "portrait", "square"],
+  "tempo": { "bpm": 128 },
+  "scenes": [
+    {
+      "type": "slam",
+      "hits": [["Cambias"], ["de"], ["gimnasio."], ["¿Qué"], ["te"], ["llevas?"]],
+      "every": { "beats": 1 },
+      "hold": { "beats": 2 }
+    },
+    {
+      "type": "versus",
+      "tone": "void",
+      "enter": "flash",
+      "keep": { "label": "Tú te llevas", "value": "Nada" },
+      "leave": {
+        "label": "Dejas en tu antiguo gimnasio",
+        "rows": [
+          { "label": "Sesiones registradas", "value": "184" },
+          { "label": "Mejor sentadilla", "value": "95 kg" },
+          { "label": "Programa de fuerza", "value": "12 semanas" },
+          { "label": "Con el mismo entrenador", "value": "2 años" }
+        ]
+      },
+      "duration": { "beats": 10 }
+    },
+    {
+      "type": "figure",
+      "tone": "signal",
+      "enter": "wipe",
+      "value": 184,
+      "label": "Sesiones que se quedan atrás",
+      "duration": { "beats": 6 }
+    },
+    {
+      "type": "statement",
+      "tone": "chalk",
+      "enter": "whip",
+      "title": ["Tu historial", "se va", "contigo."],
+      "body": "Allfit Space reúne tu plan, tus sesiones y tu progreso.",
+      "duration": { "beats": 8 }
+    },
+    {
+      "type": "product",
+      "tone": "void",
+      "enter": "flash",
+      "title": ["Una identidad", "que no se queda", "en el gimnasio."],
+      "mockup": "fitness-id",
+      "duration": { "beats": 10 }
+    },
+    {
+      "type": "product",
+      "tone": "chalk",
+      "enter": "whip",
+      "title": ["Registra", "cada serie."],
+      "mockup": "space-session",
+      "duration": { "beats": 8 }
+    },
+    {
+      "type": "signoff",
+      "tone": "void",
+      "enter": "flash",
+      "line": ["Lo que entrenas", "es tuyo."],
+      "handle": "allfit.one",
+      "duration": { "beats": 8 }
+    }
+  ],
+  "caption": "Cada vez que cambias de gimnasio, empiezas de cero. En Allfit Space lo que entrenas es tuyo y se va contigo."
+}

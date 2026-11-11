@@ -1,0 +1,164 @@
+/*
+ * The frame and everything drawn in it.
+ *
+ * Sizes are frame pixels: every format is 1080 wide and is watched on a phone at about a
+ * third of that, so body copy never goes under 36px. A scene reads its colours from its tone
+ * (`--tone-*`, from the shared kit) and never names one of its own.
+ *
+ * Nothing here moves. Motion is written in `scenes/motion.ts` and applied by the timeline;
+ * a `transition` or `animation` in this file would be stripped when the video is built.
+ */
+
+/* --- Frame ---------------------------------------------------------------------------- */
+
+.frame { position: relative; overflow: hidden; background: var(--afo-color-ink-void); color: var(--afo-color-neutral-chalk); font-family: var(--afo-font-family-body); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+.layer { position: absolute; inset: 0; }
+
+/* The footage, and the wrapper a push in scales. */
+#zoom { position: absolute; inset: 0; }
+#plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* --- Scenes --------------------------------------------------------------------------- */
+
+/* Hidden until the timeline opens its window. The ground bleeds; the content keeps to the safe area. */
+.scene { position: absolute; inset: 0; overflow: hidden; visibility: hidden; background: var(--tone-ground, var(--afo-color-ink-void)); color: var(--tone-text); }
+.scene-body { position: absolute; inset: 0; }
+.scene-safe { position: absolute; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); display: flex; flex-direction: column; }
+
+.brand { flex: none; width: max-content; }
+.brand svg { display: block; width: auto; height: 46px; }
+.scene[data-tone="signal"] .brand svg { height: 68px; }
+
+/* A column that sits on the floor of its box: the headline grows up from the bottom edge. */
+.stack { display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: flex-end; row-gap: 40px; }
+
+/* The headline. Set line by line; FitText gives it the largest size its box allows. */
+.poster { flex: none; align-self: flex-start; width: max-content; font-family: var(--afo-font-family-display); font-weight: var(--afo-font-weight-extrabold); letter-spacing: -.04em; line-height: .84; text-transform: uppercase; }
+.poster-line { transform-origin: 0% 100%; }
+
+.body { flex: none; max-width: 21em; color: var(--tone-dim); font-size: 40px; font-weight: var(--afo-font-weight-medium); line-height: 1.34; text-wrap: pretty; }
+.label { flex: none; color: var(--tone-dim); font-size: 36px; font-weight: var(--afo-font-weight-semibold); line-height: 1.25; }
+
+/* --- Slam ----------------------------------------------------------------------------- */
+
+/* Each hit brings its own ground. It overshoots the frame so a shake never shows an edge. */
+.slam-hit { --shake-room: 56px; position: absolute; inset: calc(var(--shake-room) * -1); visibility: hidden; background: var(--tone-ground); color: var(--tone-text); }
+.slam-hit > .scene-safe { inset: calc(var(--safe-top) + var(--shake-room)) calc(var(--safe-right) + var(--shake-room)) calc(var(--safe-bottom) + var(--shake-room)) calc(var(--safe-left) + var(--shake-room)); }
+.slam-word { display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: center; transform-origin: 30% 50%; }
+.slam-word .poster { line-height: .8; letter-spacing: -.05em; }
+
+/* --- Mark ----------------------------------------------------------------------------- */
+
+/* The plate that says "this, now": on the word that just landed, on the chip that matters. */
+.scene { --mark-ground: var(--afo-color-brand-primary); --mark-text: var(--afo-color-ink-void); }
+.scene[data-tone="signal"] { --mark-ground: var(--afo-color-ink-void); --mark-text: var(--afo-color-neutral-chalk); }
+
+/* --- Phrase --------------------------------------------------------------------------- */
+
+/* Words are pieces of their own so each can land; the mark is the same word again, on its plate. */
+.phrase-word { position: relative; display: inline-block; transform-origin: 50% 62%; }
+/* The plate is the mark's own box, widened by two hard shadows so the copy inside stays where the word is. */
+.phrase-mark { position: absolute; inset: 0; background: var(--mark-ground); box-shadow: -.07em 0 0 var(--mark-ground), .07em 0 0 var(--mark-ground); color: var(--mark-text); }
+
+/* --- Versus --------------------------------------------------------------------------- */
+
+/* One value at full size against the record that answers it. The imbalance is the argument. */
+.versus-keep { row-gap: 12px; padding-top: 48px; }
+.versus-value { display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: flex-end; transform-origin: 0% 100%; }
+.versus-value .poster { letter-spacing: -.05em; line-height: .8; }
+.versus-leave { flex: none; margin-top: 64px; }
+.versus-rows { margin-top: 20px; border-top: 2px solid var(--tone-rule); }
+.versus-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 40px; border-bottom: 2px solid var(--tone-rule); padding-block: 22px; font-family: var(--afo-font-family-display); font-size: 52px; font-weight: var(--afo-font-weight-semibold); letter-spacing: -.02em; line-height: 1.02; text-transform: uppercase; transform-origin: 0% 50%; }
+.versus-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.versus-row dt { color: var(--tone-dim); text-wrap: balance; }
+.versus-row dd { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* --- Product -------------------------------------------------------------------------- */
+
+.product { display: grid; min-height: 0; flex: 1; }
+/* Split: copy on the floor of the left column, the object standing full height on the right. */
+.product[data-layout="split"] { grid-template-columns: minmax(0, 1fr) 53%; grid-template-rows: minmax(0, 1fr); column-gap: 56px; padding-top: 56px; }
+/* Stacked: the headline across the full width, the object in everything left below it. */
+.product[data-layout="stacked"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); row-gap: 60px; padding-top: 56px; }
+.product[data-layout="stacked"] .product-copy { flex: none; }
+.product[data-layout="stacked"] .product-object { align-items: flex-start; }
+.product-object { display: flex; min-width: 0; min-height: 0; align-items: center; justify-content: center; }
+.product[data-layout="split"] .product-object { align-items: flex-end; justify-content: flex-end; }
+/* A bleeding object starts under the copy and runs off the bottom edge, past the safe area. */
+.product-object[data-mode="bleed"] { align-items: flex-start; margin-bottom: calc(var(--safe-bottom) * -1); }
+/* On chalk the dark object needs a floor to stand on; on ink its own edge is enough. */
+.scene[data-tone="chalk"] .fit-box > * { box-shadow: 0 28px 60px color-mix(in srgb, var(--afo-color-ink-void) 24%, transparent), 0 6px 14px color-mix(in srgb, var(--afo-color-ink-void) 12%, transparent); }
+.scene[data-tone="void"] .phone-shell { box-shadow: 0 0 0 1px color-mix(in srgb, var(--afo-color-brand-light) 16%, transparent); }
+
+/* --- Screens -------------------------------------------------------------------------- */
+
+/* Every screen takes the same room; the timeline decides which is on stage and which is behind. */
+.screens { display: grid; min-height: 0; flex: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.screens-item { display: flex; min-width: 0; min-height: 0; flex-direction: column; grid-area: 1 / 1; visibility: hidden; }
+
+/* --- Chips ---------------------------------------------------------------------------- */
+
+/* Like every scene, it stands on the floor of the safe area: the rows, and the headline on top of them. */
+.chips { display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: flex-end; row-gap: 64px; padding-top: 56px; }
+/* Rows are centred on the safe area and run off both edges of the frame; the scene clips them. */
+.chips-rows { display: flex; flex: none; flex-direction: column; row-gap: 22px; }
+.chips-row { display: flex; flex: none; justify-content: center; column-gap: 22px; white-space: nowrap; }
+.chips-row[data-key] { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.chips-side { display: flex; column-gap: 22px; }
+.chips-side:first-child { justify-content: flex-end; }
+.chip { position: relative; flex: none; border: 3px solid var(--tone-rule); padding: .2em .46em .24em; color: var(--tone-dim); font-family: var(--afo-font-family-display); font-size: 66px; font-weight: var(--afo-font-weight-extrabold); letter-spacing: -.02em; line-height: 1; text-transform: uppercase; }
+/* The lit chip: its mark is the same label again on the plate, laid exactly over it. */
+.chip-mark { position: absolute; inset: -3px; display: flex; align-items: center; justify-content: center; background: var(--mark-ground); padding-bottom: .04em; color: var(--mark-text); }
+
+/* --- Figure --------------------------------------------------------------------------- */
+
+.figure { row-gap: 20px; }
+.figure-slot { display: flex; min-height: 0; flex: 1; align-items: flex-end; justify-content: flex-start; }
+/* One strip of glyphs per digit behind a one-glyph window; the timeline rolls the strip. */
+.odometer { display: flex; align-items: flex-end; font-family: var(--afo-font-family-display); font-size: 400px; font-weight: var(--afo-font-weight-extrabold); font-variant-numeric: tabular-nums; letter-spacing: -.03em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.odometer-column { display: block; height: 1em; overflow: hidden; }
+.odometer-strip { display: flex; flex-direction: column; }
+.odometer-strip > span,
+.odometer-still { display: block; height: 1em; }
+.odometer-unit { display: block; margin-left: .14em; padding-bottom: .52em; font-size: .3em; letter-spacing: -.01em; line-height: 1; transform-origin: 0% 100%; }
+.figure-label { flex: none; max-width: 18em; color: var(--tone-dim); font-family: var(--afo-font-family-display); font-size: 64px; font-weight: var(--afo-font-weight-semibold); letter-spacing: -.02em; line-height: 1; text-transform: uppercase; text-wrap: balance; }
+
+/* --- Sign-off ------------------------------------------------------------------------- */
+
+.signoff { row-gap: 48px; }
+.signoff-mark { flex: none; width: max-content; transform-origin: 0% 100%; }
+.signoff-mark svg { display: block; width: auto; height: 132px; }
+.handle { flex: none; color: var(--tone-dim); font-size: 40px; font-weight: var(--afo-font-weight-semibold); line-height: 1.2; }
+
+/* --- On the footage ------------------------------------------------------------------- */
+
+.overlay { position: absolute; inset: 0; visibility: hidden; }
+
+/* A caption: an ink plate that reads on any footage, the stressed word cut out in cyan. */
+.caption { display: flex; align-items: flex-start; justify-content: center; padding-top: var(--caption-top); }
+.cap { display: flex; max-width: calc(100% - var(--safe-left) - var(--safe-right)); column-gap: .22em; background: var(--afo-color-ink-void); padding: .12em .26em .14em; color: var(--afo-color-neutral-chalk); font-family: var(--afo-font-family-display); font-size: var(--caption-size); font-weight: var(--afo-font-weight-extrabold); letter-spacing: -.01em; line-height: 1; text-transform: uppercase; white-space: nowrap; transform: translateY(-50%); }
+.cap-word[data-key] { margin-block: -.04em; background: var(--afo-color-brand-primary); padding: .04em .12em; color: var(--afo-color-ink-void); }
+
+.card { display: flex; padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
+.card[data-place="bottom"] { align-items: flex-end; }
+.card[data-place="top"] { align-items: flex-start; }
+.card-panel { display: flex; flex-direction: column; border-left: 16px solid var(--afo-color-brand-primary); background: var(--afo-color-ink-void); padding: 26px 40px 30px 32px; color: var(--afo-color-neutral-chalk); font-family: var(--afo-font-family-display); font-size: 84px; font-weight: var(--afo-font-weight-extrabold); letter-spacing: -.03em; line-height: .92; text-transform: uppercase; white-space: nowrap; }
+
+/* Behind the person: across the whole width, high in the frame, where the head will cover it. */
+.behind { color: var(--afo-color-neutral-chalk); }
+.behind-word { position: absolute; inset: 9% 32px 44%; display: flex; flex-direction: column; justify-content: center; transform-origin: 50% 50%; }
+
+/* The face's keep-out area. It draws nothing; the audit measures against it. */
+.face-zone { position: absolute; }
+
+/* --- Effects -------------------------------------------------------------------------- */
+
+/* The timeline gives each effect its opening state: a flash unseen, a wipe off to the left. */
+.fx { position: absolute; inset: 0; }
+.fx[data-fx="flash"] { opacity: 0; }
+.fx[data-ground="signal"] { background: var(--afo-color-brand-primary); }
+.fx[data-ground="chalk"] { background: var(--afo-color-neutral-chalk); }
+
+/* --- Stage page ----------------------------------------------------------------------- */
+
+.stage-error { max-width: 60ch; padding: 48px; color: var(--afo-color-text-primary); font-family: var(--afo-font-family-body); font-size: 16px; line-height: 1.6; }

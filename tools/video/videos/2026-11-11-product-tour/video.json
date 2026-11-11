@@ -1,0 +1,58 @@
+{
+  "lang": "es",
+  "formats": ["vertical", "portrait", "square"],
+  "tempo": { "bpm": 128 },
+  "scenes": [
+    {
+      "type": "phrase",
+      "tone": "void",
+      "lines": ["Cada vez", "que cambias,", "empiezas", "de cero."],
+      "every": { "beats": 1 },
+      "hold": { "beats": 2 }
+    },
+    {
+      "type": "statement",
+      "tone": "signal",
+      "enter": "wipe",
+      "title": ["Tu historial", "se queda", "contigo."],
+      "duration": { "beats": 6 }
+    },
+    {
+      "type": "screens",
+      "tone": "chalk",
+      "enter": "whip",
+      "screens": [
+        { "title": ["Sigue entrenando", "desde donde", "lo dejaste."], "mockup": "space-session" },
+        { "title": ["Una identidad", "que no se queda", "en el gimnasio."], "mockup": "fitness-id" },
+        { "title": ["Tus clientes,", "sin empezar", "de cero."], "mockup": "studio-review" }
+      ],
+      "every": { "beats": 8 }
+    },
+    {
+      "type": "chips",
+      "tone": "void",
+      "enter": "flash",
+      "title": ["Es tuyo.", "Tú decides", "quién lo ve."],
+      "items": [
+        "Objetivos",
+        "Historial de entrenamiento",
+        "Marcas personales",
+        "Métricas y progreso",
+        "Membresías y reservas",
+        "Relaciones profesionales",
+        "Logros y certificados"
+      ],
+      "highlight": "Historial de entrenamiento",
+      "duration": { "beats": 8 }
+    },
+    {
+      "type": "signoff",
+      "tone": "void",
+      "enter": "flash",
+      "line": ["Lo que entrenas", "es tuyo."],
+      "handle": "allfit.one",
+      "duration": { "beats": 8 }
+    }
+  ],
+  "caption": "Cambias de entrenador, de gimnasio o de app y tu historial se queda atrás. Estamos construyendo Allfit One para que se quede contigo."
+}
