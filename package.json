@@ -1,0 +1,20 @@
+{
+  "name": "allfitone-tools",
+  "private": true,
+  "type": "module",
+  "description": "Internal tools for Allfit One.",
+  "workspaces": [
+    "tools/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "check": "npm run check --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "social": "npm run --workspace @allfitone-tools/social cli --",
+    "video": "npm run --workspace @allfitone-tools/video cli --"
+  }
+}

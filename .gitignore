@@ -1,0 +1,15 @@
+node_modules/
+dist/
+out/
+*.tsbuildinfo
+.vite/
+test-results/
+playwright-report/
+.env*
+!.env.example
+
+# tools/video: the Python environment, a machine's own studio path, the renderer's cache
+.venv/
+__pycache__/
+studio.local.json
+.hyperframes/
