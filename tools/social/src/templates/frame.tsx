@@ -17,6 +17,10 @@ interface CanvasProps {
   tone: Tone;
   lang: Lang;
   template: string;
+  /** What lies under the safe area and bleeds to the canvas edge, such as a photograph. */
+  backdrop?: ReactNode;
+  /** What lies over everything else, such as a subject cut out to stand in front of the type. */
+  overlay?: ReactNode;
   children: ReactNode;
 }
 
@@ -25,7 +29,7 @@ export function isTall(format: Format): boolean {
   return format.height / format.width >= 1.6;
 }
 
-export function Canvas({ format, tone, lang, template, children }: CanvasProps) {
+export function Canvas({ format, tone, lang, template, backdrop, overlay, children }: CanvasProps) {
   const style = {
     width: format.width,
     height: format.height,
@@ -37,8 +41,20 @@ export function Canvas({ format, tone, lang, template, children }: CanvasProps) 
 
   return (
     <article className="canvas" lang={lang} data-tone={tone} data-template={template} data-format={format.id} style={style}>
+      {backdrop}
       <div className="canvas-safe">{children}</div>
+      {overlay}
     </article>
+  );
+}
+
+/** A slide's tag: a short label over its copy saying what kind of piece this is. */
+export function Tag({ text }: { text: string | undefined }) {
+  if (text === undefined) return null;
+  return (
+    <p className="tag" data-audit="tag">
+      {text}
+    </p>
   );
 }
 

@@ -5,6 +5,7 @@
  *   check [slug]      validate posts: shape and brand copy rules (no browser)
  *   preview           open the live gallery while editing posts or templates
  *   render [slug]     export every target of every post to out/<slug>/
+ *   matte <photo>     cut the people out of a photograph, for headlines set behind them
  *
  * Rendering serves the same page the preview shows and photographs it with Chromium at the
  * exact canvas size, so an export never differs from what was previewed. A render fails,
@@ -20,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { checkPost } from "./check.ts";
 import type { CheckedPost } from "./check.ts";
 import { formats } from "./formats.ts";
+import { findPhoto, findPhotoLibrary, mattePhoto } from "./photos/library.ts";
 import type { Format, Network } from "./formats.ts";
 import type { Post } from "./post.ts";
 import { slugPattern } from "./schema.ts";
@@ -101,6 +103,36 @@ async function preview(): Promise<void> {
   server.printUrls();
 }
 
+/** A post's photographs live in the studio folder; a render stops early when one, its notes or its matte are not there. */
+async function missingPhotos(checked: CheckedPost[]): Promise<string[]> {
+  const named = checked.flatMap(({ slug, post }) =>
+    (post?.slides ?? []).flatMap((slide, index) =>
+      slide.template === "photo" || slide.template === "photo-behind" || slide.template === "photo-product"
+        ? [{ where: `${slug} · slides[${index}].photo`, name: slide.photo, behind: slide.template === "photo-behind" }]
+        : [],
+    ),
+  );
+  if (named.length === 0) return [];
+  const library = await findPhotoLibrary();
+  const found = await Promise.all(
+    named.map(async ({ where, name, behind }) => {
+      const { photo, errors } = await findPhoto(library, name);
+      if (photo && behind && !photo.matte) errors.push(`"${name}" has no matte yet; run: npm run social matte ${name}`);
+      return errors.map((error) => `${where}: ${error}`);
+    }),
+  );
+  return [...new Set(found.flat())];
+}
+
+async function matte(name?: string): Promise<void> {
+  if (!name) fail("Name the photograph to cut out: npm run social matte IMG_2132");
+  const library = await findPhotoLibrary();
+  const { photo, errors } = await findPhoto(library, name);
+  if (!photo) fail(errors.join("\n"));
+  console.log(`${name}: ${await mattePhoto(library, photo, name)}`);
+  console.log(`Matte written to ${library.mattes}. Look at the preview before publishing: a matte can miss a hand or keep a piece of the background.`);
+}
+
 function captionFor(post: Post, network: Network): string | undefined {
   return typeof post.caption === "string" ? post.caption : post.caption?.[network];
 }
@@ -112,6 +144,8 @@ function fileName(format: Format, slide: number, slides: number): string {
 async function render(only: string | undefined, scale: number): Promise<void> {
   const checked = await loadPosts(only);
   if (printErrors(checked)) fail("\nNothing was rendered. Fix the posts above first.");
+  const missing = await missingPhotos(checked);
+  if (missing.length > 0) fail(`Nothing was rendered. These photographs cannot be used:\n${missing.map((line) => `  - ${line}`).join("\n")}`);
 
   const { chromium } = await import("playwright");
   const { server, url } = await startServer(true);
@@ -194,6 +228,9 @@ switch (command) {
   case "render":
     await render(argument, scale);
     break;
+  case "matte":
+    await matte(argument);
+    break;
   default:
-    fail("Usage: npm run social <new <name> | check [slug] | preview | render [slug] [--scale=2]>");
+    fail("Usage: npm run social <new <name> | check [slug] | preview | render [slug] [--scale=2] | matte <photo>>");
 }

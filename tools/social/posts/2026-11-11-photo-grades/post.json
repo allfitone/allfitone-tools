@@ -1,0 +1,18 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-story", "linkedin-square"],
+  "slides": [
+    {"template": "photo", "photo": "IMG_2132", "grade": "natural", "title": ["Lo que", "entrenas", "es tuyo."]},
+    {"template": "photo", "photo": "IMG_2132", "grade": "ink", "title": ["Lo que", "entrenas", "es tuyo."]},
+    {"template": "photo", "photo": "IMG_2132", "grade": "mono", "title": ["Lo que", "entrenas", "es tuyo."]},
+    {"template": "photo", "photo": "IMG_2132", "grade": "signal", "title": ["Lo que", "entrenas", "es tuyo."]},
+    {"template": "photo", "photo": "IMG_5800", "grade": "natural", "title": ["Tu historial", "se va contigo."]},
+    {"template": "photo", "photo": "IMG_5800", "grade": "ink", "title": ["Tu historial", "se va contigo."]},
+    {"template": "photo", "photo": "IMG_5800", "grade": "mono", "title": ["Tu historial", "se va contigo."]},
+    {"template": "photo", "photo": "IMG_5800", "grade": "signal", "title": ["Tu historial", "se va contigo."]},
+    {"template": "photo", "photo": "IMG_5617", "grade": "natural", "title": ["Cada serie", "cuenta."]},
+    {"template": "photo", "photo": "IMG_5617", "grade": "ink", "title": ["Cada serie", "cuenta."]},
+    {"template": "photo", "photo": "IMG_5617", "grade": "mono", "title": ["Cada serie", "cuenta."]},
+    {"template": "photo", "photo": "IMG_5617", "grade": "signal", "title": ["Cada serie", "cuenta."]}
+  ]
+}

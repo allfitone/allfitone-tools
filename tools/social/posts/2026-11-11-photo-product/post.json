@@ -1,0 +1,10 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-story", "linkedin-square"],
+  "slides": [
+    { "template": "photo-product", "photo": "IMG_5800", "grade": "mono", "title": ["Tu historial", "se va", "contigo."], "mockup": "space-session" },
+    { "template": "photo-product", "photo": "IMG_5617", "grade": "ink", "title": ["Cada serie", "cuenta."], "mockup": "space-session" },
+    { "template": "photo-product", "photo": "IMG_2132", "grade": "natural", "title": ["Lo que", "entrenas", "es tuyo."], "mockup": "space-session" },
+    { "template": "photo-product", "photo": "IMG_5617", "grade": "mono", "title": ["Una identidad", "que no se queda", "en el gimnasio."], "mockup": "fitness-id" }
+  ]
+}

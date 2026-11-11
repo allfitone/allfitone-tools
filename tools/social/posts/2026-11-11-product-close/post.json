@@ -1,0 +1,12 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-story", "linkedin-square"],
+  "slides": [
+    { "template": "product-close", "tone": "void", "tag": "Allfit Space", "title": ["Tu historial", "se va contigo."], "body": "Allfit Space reúne tu plan, tus sesiones y tu progreso.", "mockup": "space-session" },
+    { "template": "product-close", "tone": "chalk", "tag": "Allfit Space", "title": ["Cada serie", "cuenta."], "mockup": "space-session" },
+    { "template": "product-close", "tone": "signal", "tag": "Allfit Space", "title": ["Lo que", "entrenas", "es tuyo."], "mockup": "space-session" },
+    { "template": "product-close", "tone": "void", "tag": "Allfit Studio", "title": ["Tus clientes entrenan.", "Tú ves cada sesión."], "body": "Allfit Studio pone el plan que asignaste junto a lo que tu cliente registró.", "mockup": "studio-review", "person": "Kevin" },
+    { "template": "product-close", "tone": "void", "tag": "Fitness ID", "title": ["Una identidad", "que no se queda", "en el gimnasio."], "mockup": "fitness-id" },
+    { "template": "statement", "tone": "void", "tag": "Allfit Space", "title": ["Cambias de", "gimnasio.", "¿Qué te", "llevas?"] }
+  ]
+}

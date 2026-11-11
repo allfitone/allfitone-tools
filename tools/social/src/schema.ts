@@ -8,8 +8,9 @@
 
 import { formats, isFormatId } from "./formats.ts";
 import type { Network } from "./formats.ts";
-import { langs, mockupKinds, templateIds, tones } from "./post.ts";
-import type { Lang, Lines, MockupKind, Post, Slide, Tone } from "./post.ts";
+import { photoName } from "./photos/frame.ts";
+import { grades, langs, mockupKinds, templateIds, tones } from "./post.ts";
+import type { Grade, Lang, Lines, MockupKind, Post, Slide, Tone } from "./post.ts";
 
 export interface ParseResult {
   post: Post | null;
@@ -22,6 +23,7 @@ const networks: readonly Network[] = ["instagram", "tiktok", "linkedin"];
 const maxTitleLines = 5;
 const maxLedgerRows = 6;
 const maxSlides = 20;
+const maxTagLength = 28;
 
 type Json = Record<string, unknown>;
 
@@ -84,10 +86,17 @@ function slide(issues: Issues, path: string, value: unknown): Slide | null {
     issues.add(`${path}.template`, `expected one of ${templateIds.join(", ")}`);
     return null;
   }
+  // Any slide may carry a tag: a label, not a sentence.
+  const tag = optionalText(issues, `${path}.tag`, value.tag);
+  if (tag !== undefined && tag.length > maxTagLength) issues.add(`${path}.tag`, `at most ${maxTagLength} characters; this has ${tag.length}`);
+  const shaped = shape(issues, path, value, value.template);
+  return shaped && tag !== undefined ? { ...shaped, tag } : shaped;
+}
 
-  switch (value.template) {
+function shape(issues: Issues, path: string, value: Json, template: Slide["template"]): Slide {
+  switch (template) {
     case "statement": {
-      issues.unknownKeys(path, value, ["template", "tone", "title", "body"]);
+      issues.unknownKeys(path, value, ["template", "tag", "tone", "title", "body"]);
       const body = optionalText(issues, `${path}.body`, value.body);
       return {
         template: "statement",
@@ -97,7 +106,7 @@ function slide(issues: Issues, path: string, value: unknown): Slide | null {
       };
     }
     case "ledger": {
-      issues.unknownKeys(path, value, ["template", "tone", "keep", "leave"]);
+      issues.unknownKeys(path, value, ["template", "tag", "tone", "keep", "leave"]);
       const keep = isObject(value.keep) ? value.keep : {};
       const leave = isObject(value.leave) ? value.leave : {};
       if (!isObject(value.keep)) issues.add(`${path}.keep`, "expected an object with label and value");
@@ -123,21 +132,44 @@ function slide(issues: Issues, path: string, value: unknown): Slide | null {
         },
       };
     }
-    case "product": {
-      issues.unknownKeys(path, value, ["template", "tone", "title", "body", "mockup", "person"]);
+    case "product":
+    case "product-close": {
+      issues.unknownKeys(path, value, ["template", "tag", "tone", "title", "body", "mockup", "person"]);
       let mockup: MockupKind = "space-session";
       if (oneOf(value.mockup, mockupKinds)) mockup = value.mockup;
       else issues.add(`${path}.mockup`, `expected one of ${mockupKinds.join(", ")}`);
       const body = optionalText(issues, `${path}.body`, value.body);
       const person = optionalText(issues, `${path}.person`, value.person);
       return {
-        template: "product",
+        template,
         tone: tone(issues, `${path}.tone`, value.tone),
         title: lines(issues, `${path}.title`, value.title),
         mockup,
         ...(body === undefined ? {} : { body }),
         ...(person === undefined ? {} : { person }),
       };
+    }
+    case "photo":
+    case "photo-behind":
+    case "photo-product": {
+      const behind = template === "photo-behind";
+      const product = template === "photo-product";
+      const known = ["template", "tag", "photo", "grade", "title", ...(behind ? [] : ["body"]), ...(product ? ["mockup", "person"] : [])];
+      issues.unknownKeys(path, value, known);
+      const photo = typeof value.photo === "string" && photoName.test(value.photo) ? value.photo : "";
+      if (!photo) issues.add(`${path}.photo`, "expected the photograph's file name without its extension, such as IMG_2132");
+      let grade: Grade = "natural";
+      if (oneOf(value.grade, grades)) grade = value.grade;
+      else issues.add(`${path}.grade`, `expected one of ${grades.join(", ")}`);
+      const title = lines(issues, `${path}.title`, value.title);
+      if (behind) return { template: "photo-behind", photo, grade, title };
+      const body = optionalText(issues, `${path}.body`, value.body);
+      if (!product) return { template: "photo", photo, grade, title, ...(body === undefined ? {} : { body }) };
+      let mockup: MockupKind = "space-session";
+      if (oneOf(value.mockup, mockupKinds)) mockup = value.mockup;
+      else issues.add(`${path}.mockup`, `expected one of ${mockupKinds.join(", ")}`);
+      const person = optionalText(issues, `${path}.person`, value.person);
+      return { template: "photo-product", photo, grade, title, mockup, ...(body === undefined ? {} : { body }), ...(person === undefined ? {} : { person }) };
     }
   }
 }

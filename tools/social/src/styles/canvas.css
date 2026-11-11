@@ -24,6 +24,9 @@
 
 .body { flex: none; max-width: 23em; color: var(--tone-dim); font-size: 38px; font-weight: var(--afo-font-weight-medium); line-height: 1.36; text-wrap: pretty; }
 
+/* The tag: a label in the tone's accent. It hugs the copy under it closer than the copy's own rows do. */
+.tag { flex: none; align-self: flex-start; width: max-content; max-width: 100%; margin-bottom: -12px; border-radius: var(--afo-radius-pill); background: var(--tone-accent); padding: 10px 26px 12px; color: var(--tone-ground); font-size: 32px; font-weight: var(--afo-font-weight-bold); line-height: 1.2; white-space: nowrap; }
+
 /* --- Ledger --------------------------------------------------------------------------- */
 
 /* One value at full size against the record that answers it. The imbalance is the argument. */
@@ -56,6 +59,73 @@
 /* On chalk the dark object needs a floor to stand on; on ink its own edge is enough. */
 .canvas[data-tone="chalk"] .fit-box > * { box-shadow: 0 28px 60px color-mix(in srgb, var(--afo-color-ink-void) 24%, transparent), 0 6px 14px color-mix(in srgb, var(--afo-color-ink-void) 12%, transparent); }
 .canvas[data-tone="void"] .phone-shell { box-shadow: 0 0 0 1px color-mix(in srgb, var(--afo-color-brand-light) 16%, transparent); }
+
+/* --- Product, close ------------------------------------------------------------------- */
+
+/*
+ * The object lies under the safe area, larger than the canvas, and dissolves into the tone's
+ * ground between `--close-from` and `--close-solid`. Both are canvas lines, set by `close.tsx`.
+ */
+.close { position: absolute; inset: 0; overflow: hidden; }
+.close-object { position: absolute; top: var(--close-top); right: var(--safe-right); left: var(--safe-left); display: flex; justify-content: center; }
+/* A panel is wider than it is tall: its slot runs past the canvas, which cuts it on the right. */
+.close[data-shape="panel"] .close-object { right: -52%; justify-content: flex-start; }
+.close-ground { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent var(--close-from), color-mix(in srgb, var(--tone-ground) 46%, transparent) calc(var(--close-from) + (var(--close-solid) - var(--close-from)) * .34), color-mix(in srgb, var(--tone-ground) 88%, transparent) calc(var(--close-from) + (var(--close-solid) - var(--close-from)) * .72), var(--tone-ground) var(--close-solid)); }
+.close-seen { position: absolute; top: var(--close-top); right: var(--safe-right); left: var(--safe-left); height: calc(var(--close-from) - var(--close-top)); }
+/* On ink a dark object has no edge of its own, so one light stands behind it. */
+.canvas[data-tone="void"] .close-light { position: absolute; inset: 0; background: radial-gradient(ellipse 84% 44% at 50% calc(var(--close-top) + 15%), color-mix(in srgb, var(--afo-color-brand-primary) 44%, transparent) 0%, color-mix(in srgb, var(--afo-color-brand-primary) 26%, transparent) 46%, transparent 100%); }
+.close-copy { display: flex; flex: none; min-height: 0; flex-direction: column; justify-content: flex-end; row-gap: 32px; height: var(--close-room); margin-top: auto; }
+
+/* --- Photo ---------------------------------------------------------------------------- */
+
+/*
+ * A photograph under the safe area. A grade names two colours and three amounts, and `photo.tsx`
+ * builds the filter from them. `--photo-reach` is how far the copy's band runs in from its edge.
+ */
+.photo { position: absolute; inset: 0; overflow: hidden; background: var(--afo-color-ink-void); }
+.photo img { position: absolute; top: 0; left: 0; display: block; max-width: none; }
+.photo-filter { position: absolute; width: 0; height: 0; }
+.photo-focus { position: absolute; }
+
+/* Natural: the photograph as it came. Only the copy's ground is the brand's. */
+.photo[data-grade="natural"] { --scrim-strength: 76%; }
+/* Ink: the photograph's own colour, held back, between the brand's ink and its chalk. */
+.photo[data-grade="ink"] { --grade-dark: var(--afo-color-ink-carbon); --grade-light: var(--afo-color-neutral-chalk); --grade-saturation: .8; --grade-contrast: .45; --grade-exposure: .43; --scrim-strength: 78%; }
+/* Mono: every photograph in the same two values, ink for black and chalk for white. */
+.photo[data-grade="mono"] { --grade-dark: var(--afo-color-ink-void); --grade-light: var(--afo-color-neutral-chalk); --grade-saturation: 0; --grade-contrast: .65; --grade-exposure: .44; --scrim-strength: 78%; }
+/* Signal: ink for black and the cyan signal for white. The photograph becomes the brand's colour. */
+.photo[data-grade="signal"] { --grade-dark: var(--afo-color-ink-void); --grade-light: var(--afo-color-brand-primary); --grade-saturation: 0; --grade-contrast: .6; --grade-exposure: .46; --scrim-strength: 86%; }
+
+/* The copy's ground: ink from its edge of the canvas, gone before it reaches the focus. */
+.photo-scrim { position: absolute; right: 0; left: 0; height: calc(var(--photo-reach) + 150px); --scrim: var(--afo-color-ink-void); --scrim-stops: color-mix(in srgb, var(--scrim) var(--scrim-strength), transparent) 0%, color-mix(in srgb, var(--scrim) calc(var(--scrim-strength) * .9), transparent) 48%, color-mix(in srgb, var(--scrim) calc(var(--scrim-strength) * .46), transparent) 78%, transparent 100%; }
+.photo[data-side="top"] .photo-scrim { top: 0; background: linear-gradient(to bottom, var(--scrim-stops)); }
+.photo[data-side="floor"] .photo-scrim[data-for="copy"] { bottom: 0; background: linear-gradient(to top, var(--scrim-stops)); }
+/* With the copy on the floor, the sign-off still needs a ground of its own at the top. */
+.photo-scrim[data-for="brand"] { top: 0; height: calc(var(--safe-top) + 130px); background: linear-gradient(to bottom, color-mix(in srgb, var(--scrim) 62%, transparent) 0%, color-mix(in srgb, var(--scrim) 40%, transparent) 55%, transparent 100%); }
+
+/* The copy keeps to its band: under the sign-off when it has the top, on the floor otherwise. */
+.photo-copy { display: flex; min-height: 0; flex-direction: column; row-gap: 32px; }
+.photo-copy[data-side="top"] { flex: 1; justify-content: flex-start; margin-top: 44px; margin-bottom: var(--photo-lift); }
+.photo-copy[data-side="floor"] { flex: none; justify-content: flex-end; height: var(--photo-room); margin-top: auto; }
+.canvas[data-template="photo"] .body { color: var(--tone-text); }
+
+/*
+ * With a product: the photograph dissolves into the brand's ink under its focus, and the product
+ * and its copy stand on that ground. `--ground-from` and `--ground-solid` are canvas lines.
+ */
+.photo-ground { position: absolute; inset: 0; --ink: var(--afo-color-ink-void); background: linear-gradient(to bottom, transparent var(--ground-from), color-mix(in srgb, var(--ink) 38%, transparent) calc(var(--ground-from) + (var(--ground-solid) - var(--ground-from)) * .3), color-mix(in srgb, var(--ink) 82%, transparent) calc(var(--ground-from) + (var(--ground-solid) - var(--ground-from)) * .68), var(--ink) var(--ground-solid)); }
+.photo-stage { display: flex; flex: none; height: var(--photo-room); margin-top: auto; }
+.photo-stage .product { padding-top: 0; }
+/* The copy's column is the wider one here: the object already has the photograph's company. */
+.photo-stage .product[data-layout="split"] { grid-template-columns: minmax(0, 1fr) 46%; column-gap: 40px; }
+.photo-stage .product[data-layout="stacked"] { row-gap: 48px; }
+/* Beside the copy a phone hangs from the top of the stage and runs off the canvas. */
+.photo-stage .product[data-layout="split"] .product-object[data-mode="bleed"] { align-items: flex-start; justify-content: flex-end; }
+
+/* Behind the subject: the headline hangs from the bottom of its band, into the focus, and the cut-out goes back over it. */
+.photo-copy[data-behind] { justify-content: flex-end; }
+.photo-cutout { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.photo-cutout canvas { position: absolute; top: 0; left: 0; display: block; max-width: none; }
 
 /* --- Render page ---------------------------------------------------------------------- */
 

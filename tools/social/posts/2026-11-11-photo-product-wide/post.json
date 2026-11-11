@@ -1,0 +1,10 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-story"],
+  "slides": [
+    { "template": "photo-product", "photo": "IMG_5617", "grade": "natural", "title": ["Tus clientes entrenan.", "Tú ves cada sesión."], "mockup": "studio-review", "person": "Kevin" },
+    { "template": "photo-product", "photo": "IMG_5800", "grade": "ink", "title": ["Tus clientes entrenan.", "Tú ves cada sesión."], "mockup": "studio-review", "person": "Kevin" },
+    { "template": "photo-product", "photo": "IMG_2132", "grade": "signal", "title": ["Una identidad", "que no se queda", "en el gimnasio."], "mockup": "fitness-id" },
+    { "template": "photo-product", "photo": "IMG_5617", "grade": "mono", "title": ["Una identidad", "que no se queda", "en el gimnasio."], "mockup": "fitness-id" }
+  ]
+}

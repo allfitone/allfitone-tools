@@ -9,11 +9,13 @@
     "check": "node src/cli.ts check",
     "preview": "node src/cli.ts preview",
     "render": "node src/cli.ts render",
+    "matte": "node src/cli.ts matte",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/*.test.ts\""
   },
   "dependencies": {
     "@allfitone-tools/brand-kit": "*",
+    "@allfitone-tools/models": "*",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
