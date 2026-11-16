@@ -10,6 +10,8 @@ of this package, so PyTorch is installed once.
 | --- | --- | --- |
 | Whisper (`openai-whisper`) | `tools/video` | The word-level transcript a take is cut and captioned on |
 | RobustVideoMatting | `tools/video`, `tools/images` | Cutting a person out, so type can be set behind them |
+| Mask R-CNN (`torchvision`) | `tools/images` | Finding each person in a photograph |
+| Segment Anything (`segment-anything`) | `tools/images` | Drawing a person's edge, apart from what they hold |
 
 ## Setup
 

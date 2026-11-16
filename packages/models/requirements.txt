@@ -1,4 +1,4 @@
-# The Python the tools' models run on: Whisper for transcription and PyTorch for the matte.
+# The Python the tools' models run on: Whisper for transcription and PyTorch for the mattes.
 #
 # Create the environment once, from packages/models, with Python 3.12:
 #
@@ -10,3 +10,8 @@
 torch==2.11.0+cu128
 numpy==2.5.4
 openai-whisper==20250625
+# The people matte of tools/images: torchvision brings the detector that finds each person,
+# segment-anything the model that draws their edge. The matting model cannot tell a person
+# from the barbell they hold, and nothing already here can.
+torchvision==0.26.0+cu128
+segment-anything==1.0
