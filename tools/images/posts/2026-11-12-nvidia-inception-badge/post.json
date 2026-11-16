@@ -1,0 +1,9 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-story"],
+  "slides": [
+    { "template": "asset", "tone": "void", "asset": "nvidia-inception-program-badge-rgb-for-screen" }
+  ],
+  "caption": "Allfit One es miembro de NVIDIA Inception. #NVIDIAInception",
+  "alt": "La insignia NVIDIA Inception Program sobre fondo oscuro."
+}

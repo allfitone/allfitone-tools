@@ -1,0 +1,12 @@
+{
+  "lang": "en",
+  "targets": ["instagram-feed", "instagram-portrait"],
+  "slides": [
+    { "template": "circled", "title": ["All the", "fitness", "in one", "place."], "circle": "fitness" },
+    { "template": "circled", "title": ["All the", "fitness", "in one", "place."], "circle": "fitness", "brand": "lockup" },
+    { "template": "circled", "title": ["All the", "fitness", "in one", "place."], "circle": "fitness", "voice": "loud" },
+    { "template": "circled", "title": ["All the", "fitness", "in one", "place."], "circle": "fitness", "voice": "loud", "brand": "lockup" },
+    { "template": "circled", "title": ["All the", "fitness", "in one", "place."], "circle": "fitness", "voice": "spray", "wall": "brick-wall" },
+    { "template": "circled", "title": ["All the", "fitness", "in one", "place."], "circle": "fitness", "voice": "spray", "wall": "brick-wall", "brand": "lockup" }
+  ]
+}

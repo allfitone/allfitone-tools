@@ -1,0 +1,9 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-story"],
+  "slides": [
+    { "template": "photo-mark", "photo": "EDIT_0001", "grade": "natural", "frame": "whole", "mark": "over", "tip": { "x": 0.44, "y": 0.35 }, "height": 0.22 },
+    { "template": "photo-mark", "photo": "EDIT_0001", "grade": "natural", "frame": "whole", "mark": "over", "tip": { "x": 0.62, "y": 0.42 }, "height": 0.26 },
+    { "template": "photo-mark", "photo": "EDIT_0001", "grade": "natural", "frame": "whole", "mark": "over", "tip": { "x": 0.3875, "y": 0.6046 }, "height": 0.28 }
+  ]
+}

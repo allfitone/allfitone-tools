@@ -10,9 +10,12 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { mockupKinds, mockupShapes } from "@allfitone-tools/brand-kit/mockups/data.ts";
+
 import { checkPost } from "../src/check.ts";
 import { formatIds, formats } from "../src/formats.ts";
-import { frameAbove, frameBehind, framePhoto, parsePhotoNotes } from "../src/photos/frame.ts";
+import { parseAssetNotes } from "../src/photos/asset.ts";
+import { frameAbove, frameAlone, frameBehind, framePhoto, frameWhole, frameWidth, parsePhotoNotes } from "../src/photos/frame.ts";
 import { gradeCurves, measureLevels } from "../src/photos/grade.ts";
 import { closeLines } from "../src/templates/close-lines.ts";
 
@@ -119,6 +122,169 @@ test("a photograph is cropped around its focus, and the copy takes the side with
   assert.equal(Math.round(square.focus.top + square.focus.height), 1080 - formats["linkedin-square"].safe.bottom);
 });
 
+test("a photograph can carry the mark and nothing else", () => {
+  const marked = (extra: Record<string, unknown> = {}) => ({ lang: "es", targets: ["instagram-feed"], slides: [{ template: "photo-mark", photo: "IMG_2132", grade: "mono", mark: "behind", ...extra }] });
+  assert.deepEqual(checkPost(marked(), slug).errors, []);
+  assert.deepEqual(checkPost(marked({ mark: "sign" }), slug).errors, []);
+  assert.match(checkPost(marked({ mark: "corner" }), slug).errors.join("\n"), /slides\[0\]\.mark: expected one of behind, over, sign/);
+  // The tip is a place on the photograph, and a mark that signs has none to place.
+  assert.deepEqual(checkPost(marked({ tip: { x: 0.31, y: 0.7 } }), slug).errors, []);
+  assert.match(checkPost(marked({ tip: { x: 31, y: 0.7 } }), slug).errors.join("\n"), /slides\[0\]\.tip: expected a place on the photograph/);
+  assert.match(checkPost(marked({ mark: "sign", tip: { x: 0.31, y: 0.7 } }), slug).errors.join("\n"), /slides\[0\]\.tip: a mark that signs has its own place/);
+  assert.deepEqual(checkPost(marked({ mark: "over", tip: { x: 0.62, y: 0.42 }, height: 0.26 }), slug).errors, []);
+  assert.deepEqual(checkPost(marked({ tip: { x: 0.31, y: 0.7 }, height: 0.4 }), slug).errors, []);
+  assert.deepEqual(checkPost(marked({ height: 0.6 }), slug).errors, []);
+  assert.match(checkPost(marked({ mark: "sign", height: 0.4 }), slug).errors.join("\n"), /slides\[0\]\.height: a mark that signs has its own height/);
+  assert.match(checkPost(marked({ tip: { x: 0.31, y: 0.7 }, height: 40 }), slug).errors.join("\n"), /slides\[0\]\.height: expected the mark's height/);
+  // Whole, no edge of the photograph is cropped; it stands against the edge that is not quiet.
+  assert.deepEqual(checkPost(marked({ frame: "whole" }), slug).errors, []);
+  assert.match(checkPost(marked({ frame: "contain" }), slug).errors.join("\n"), /slides\[0\]\.frame: expected one of fill, whole, width/);
+  const tall = { width: 1024, height: 1536 };
+  for (const id of formatIds) {
+    const format = formats[id];
+    const whole = frameWhole(tall, { x: 0.24, y: 0.37, width: 0.42, height: 0.25 }, format, "top");
+    assert.ok(whole.x >= -0.5 && whole.y >= -0.5 && whole.x + whole.width <= format.width + 0.5 && whole.y + whole.height <= format.height + 0.5, id);
+    assert.ok(Math.abs(whole.y + whole.height - format.height) < 0.5, id);
+    // Kept to its width, its sides are the canvas's; only the height is cropped or left open.
+    const wide = frameWidth(tall, { x: 0.37, y: 0.19, width: 0.33, height: 0.31 }, format, "top");
+    assert.ok(wide.x === 0 && Math.abs(wide.width - format.width) < 0.5, id);
+    assert.ok(wide.height <= format.height ? Math.abs(wide.y + wide.height - format.height) < 0.5 : wide.y <= 0 && wide.y + wide.height >= format.height - 0.5, id);
+  }
+  // Nothing is written on it: no headline, no tag.
+  assert.match(checkPost(marked({ title: ["Cada serie", "cuenta."] }), slug).errors.join("\n"), /slides\[0\]\.title: unknown field/);
+  assert.match(checkPost(marked({ tag: "Allfit Space" }), slug).errors.join("\n"), /slides\[0\]\.tag: unknown field/);
+
+  const upright = { width: 2160, height: 3840 };
+  const focus = { x: 0.24, y: 0.47, width: 0.4, height: 0.23 };
+  for (const id of formatIds) {
+    const format = formats[id];
+    const frame = frameAlone(upright, focus, format);
+    // The photograph covers the canvas and its focus stays whole inside it.
+    assert.ok(frame.x <= 0 && frame.y <= 0 && frame.x + frame.width >= format.width - 0.5 && frame.y + frame.height >= format.height - 0.5, id);
+    assert.ok(frame.focus.top >= 0 && frame.focus.top + frame.focus.height <= format.height, id);
+  }
+});
+
+test("a product can have its one piece pulled out, under a headline with a giant line", () => {
+  const pulled = (extra: Record<string, unknown> = {}) => ({
+    lang: "es",
+    targets: ["instagram-feed"],
+    slides: [{ template: "product-callout", tone: "signal", title: ["Cada serie", "cuenta."], mockup: "space-session", ...extra }],
+  });
+  assert.deepEqual(checkPost(pulled(), slug).errors, []);
+  assert.deepEqual(checkPost(pulled({ giant: "cuenta.", tag: "Allfit Space", body: "Tu sesión, serie por serie." }), slug).errors, []);
+  assert.match(checkPost(pulled({ giant: "cuenta" }), slug).errors.join("\n"), /slides\[0\]\.giant: expected one of the title's lines/);
+  assert.match(checkPost(pulled({ mockup: "watch" }), slug).errors.join("\n"), /slides\[0\]\.mockup: expected one of/);
+  assert.match(checkPost(pulled({ callout: "row" }), slug).errors.join("\n"), /slides\[0\]/);
+});
+
+test("a phrase can stand alone with one of its lines circled", () => {
+  const circled = (extra: Record<string, unknown> = {}) => ({
+    lang: "en",
+    targets: ["instagram-feed"],
+    slides: [{ template: "circled", title: ["All the", "fitness", "in one", "place."], circle: "fitness", ...extra }],
+  });
+  assert.deepEqual(checkPost(circled(), slug).errors, []);
+  assert.deepEqual(checkPost(circled({ brand: "lockup" }), slug).errors, []);
+  assert.deepEqual(checkPost(circled({ voice: "loud" }), slug).errors, []);
+  assert.deepEqual(checkPost(circled({ voice: "spray", wall: "brick-wall" }), slug).errors, []);
+  assert.match(checkPost(circled({ voice: "spray" }), slug).errors.join("\n"), /slides\[0\]\.wall: a spray phrase needs a wall/);
+  assert.match(checkPost(circled({ wall: "brick-wall" }), slug).errors.join("\n"), /slides\[0\]\.wall: a spray phrase needs a wall/);
+  assert.match(checkPost(circled({ voice: "angry" }), slug).errors.join("\n"), /slides\[0\]\.voice: expected one of plain, loud/);
+  assert.match(checkPost(circled({ circle: "fit" }), slug).errors.join("\n"), /slides\[0\]\.circle: expected one of the title's lines/);
+  assert.match(checkPost(circled({ circle: undefined }), slug).errors.join("\n"), /slides\[0\]\.circle/);
+  assert.match(checkPost(circled({ brand: "name" }), slug).errors.join("\n"), /slides\[0\]\.brand: expected one of mark, lockup/);
+  assert.match(checkPost(circled({ tag: "Hoy" }), slug).errors.join("\n"), /slides\[0\]/);
+});
+
+test("a photograph can be a poster: the mark, one phrase, and grain", () => {
+  const poster = (extra: Record<string, unknown> = {}) => ({
+    lang: "es",
+    targets: ["instagram-feed"],
+    slides: [{ template: "photo-poster", photo: "EDIT_0004", grade: "mono", title: ["Dos líneas", "y nada más"], ...extra }],
+  });
+  assert.deepEqual(checkPost(poster(), slug).errors, []);
+  assert.deepEqual(checkPost(poster({ grain: 0, frame: "width" }), slug).errors, []);
+  assert.deepEqual(checkPost(poster({ speed: 0.6, sweep: "down" }), slug).errors, []);
+  assert.deepEqual(checkPost(poster({ brand: "lockup" }), slug).errors, []);
+  assert.match(checkPost(poster({ brand: "name" }), slug).errors.join("\n"), /slides\[0\]\.brand: expected one of mark, lockup/);
+  assert.match(checkPost(poster({ speed: 3 }), slug).errors.join("\n"), /slides\[0\]\.speed: expected how far the photograph is swept/);
+  assert.match(checkPost(poster({ sweep: "sideways" }), slug).errors.join("\n"), /slides\[0\]\.sweep: expected one of across, down/);
+  assert.match(checkPost(poster({ grain: 2 }), slug).errors.join("\n"), /slides\[0\]\.grain: expected how much grain, from 0 to 1/);
+  assert.match(checkPost(poster({ title: ["a", "b", "c", "d"] }), slug).errors.join("\n"), /slides\[0\]\.title: a poster's phrase is at most 3 lines/);
+  // The phrase is said alone, and it is still copy: the brand's name is checked in it.
+  assert.match(checkPost(poster({ tag: "Hoy" }), slug).errors.join("\n"), /slides\[0\]/);
+  assert.notDeepEqual(checkPost(poster({ title: ["Allfit", "empieza"] }), slug).errors, []);
+});
+
+test("a photograph can carry one quiet line and the mark", () => {
+  const lined = (extra: Record<string, unknown> = {}) => ({
+    lang: "es",
+    targets: ["instagram-feed"],
+    slides: [{ template: "photo-line", photo: "EDIT_0004", grade: "natural", title: ["Esto apenas", "comienza."], at: { x: 0.2, y: 0.3 }, ...extra }],
+  });
+  assert.deepEqual(checkPost(lined(), slug).errors, []);
+  assert.deepEqual(checkPost(lined({ frame: "whole" }), slug).errors, []);
+  assert.match(checkPost(lined({ at: undefined }), slug).errors.join("\n"), /slides\[0\]\.at: expected where the line goes/);
+  assert.match(checkPost(lined({ at: { x: 2, y: 0.3 } }), slug).errors.join("\n"), /slides\[0\]\.at: expected where the line goes/);
+  assert.match(checkPost(lined({ title: ["a", "b", "c", "d", "e"] }), slug).errors.join("\n"), /slides\[0\]\.title: a quiet line is at most 4 lines/);
+  // It is said alone, and it is still copy: the brand's name is checked in it.
+  assert.match(checkPost(lined({ tag: "Hoy" }), slug).errors.join("\n"), /slides\[0\]/);
+  assert.notDeepEqual(checkPost(lined({ title: ["Allfit", "empieza."] }), slug).errors, []);
+});
+
+test("the brand can stand beside another company's logo", () => {
+  const partner = (extra: Record<string, unknown> = {}) => ({
+    lang: "es",
+    targets: ["instagram-feed"],
+    slides: [{ template: "partner", tone: "void", asset: "partner-logo", title: ["Una línea", "que une a las dos."], ...extra }],
+  });
+  assert.deepEqual(checkPost(partner(), slug).errors, []);
+  assert.deepEqual(checkPost(partner({ tone: "chalk", tag: "Alianza" }), slug).errors, []);
+  // The two marks can say it alone: the line is the author's to add.
+  assert.deepEqual(checkPost(partner({ title: undefined }), slug).errors, []);
+  assert.match(checkPost(partner({ title: "Una línea" }), slug).errors.join("\n"), /slides\[0\]\.title: expected a list of lines/);
+  // The author may choose what joins the two and bring the lockup down, never up.
+  assert.deepEqual(checkPost(partner({ joint: "rule", lockup: 0.8 }), slug).post?.slides[0], { template: "partner", tone: "void", asset: "partner-logo", title: ["Una línea", "que une a las dos."], joint: "rule", lockup: 0.8 });
+  assert.match(checkPost(partner({ joint: "plus" }), slug).errors.join("\n"), /slides\[0\]\.joint: expected one of cross, rule, none/);
+  assert.match(checkPost(partner({ cross: true }), slug).errors.join("\n"), /slides\[0\]\.cross: unknown field/);
+  assert.deepEqual(checkPost(partner({ size: 0.85 }), slug).errors, []);
+  assert.match(checkPost(partner({ size: 1.2 }), slug).errors.join("\n"), /slides\[0\]\.size: expected the pair's size/);
+  assert.deepEqual(checkPost(partner({ layout: "stack" }), slug).errors, []);
+  assert.match(checkPost(partner({ layout: "column" }), slug).errors.join("\n"), /slides\[0\]\.layout: expected one of row, stack/);
+  assert.match(checkPost(partner({ lockup: 1.5 }), slug).errors.join("\n"), /slides\[0\]\.lockup: expected the lockup's size/);
+  // The asset is a name in the studio folder, never a path.
+  assert.match(checkPost(partner({ asset: "../assets/partner-logo.svg" }), slug).errors.join("\n"), /slides\[0\]\.asset: expected the asset's file name/);
+  assert.match(checkPost(partner({ asset: undefined }), slug).errors.join("\n"), /slides\[0\]\.asset/);
+  // The lockup's cyan has nothing to stand on over the signal ground.
+  assert.match(checkPost(partner({ tone: "signal" }), slug).errors.join("\n"), /slides\[0\]\.tone: the lockup's cyan vanishes/);
+  assert.match(checkPost(partner({ tone: "sepia" }), slug).errors.join("\n"), /slides\[0\]\.tone: expected one of void, chalk, white/);
+  // White is the ground other companies draw their logos for; only the asset templates take it.
+  assert.deepEqual(checkPost(partner({ tone: "white" }), slug).errors, []);
+  assert.match(checkPost(partner({ body: "Más texto." }), slug).errors.join("\n"), /slides\[0\]\.body: unknown field/);
+  // The line is copy like any other: the brand's name is checked in it.
+  assert.notDeepEqual(checkPost(partner({ title: ["Allfit y su aliado."] }), slug).errors, []);
+});
+
+test("an asset can stand alone on any tone", () => {
+  const alone = (extra: Record<string, unknown> = {}) => ({ lang: "es", targets: ["instagram-feed"], slides: [{ template: "asset", tone: "void", asset: "partner-logo", ...extra }] });
+  assert.deepEqual(checkPost(alone(), slug).errors, []);
+  assert.deepEqual(checkPost(alone({ tone: "signal", title: ["Una línea."] }), slug).errors, []);
+  assert.deepEqual(checkPost(alone({ tone: "white" }), slug).errors, []);
+  assert.match(checkPost(alone({ asset: "assets/partner-logo.svg" }), slug).errors.join("\n"), /slides\[0\]\.asset: expected the asset's file name/);
+  assert.match(checkPost(alone({ mockup: "space-session" }), slug).errors.join("\n"), /slides\[0\]\.mockup: unknown field/);
+});
+
+test("an asset's notes hold what its owner asks: clear space, and whether it is a badge", () => {
+  assert.deepEqual(parseAssetNotes({ clear: 0.42, badge: true }).notes, { clear: 0.42, badge: true });
+  // Both are optional: an asset that says nothing asks for nothing.
+  assert.deepEqual(parseAssetNotes({}).notes, { clear: 0, badge: false });
+  assert.match(parseAssetNotes({ clear: 40 }).errors.join("\n"), /clear: expected the clear space as a fraction/);
+  assert.match(parseAssetNotes({ badge: "yes" }).errors.join("\n"), /badge: expected true or false/);
+  assert.match(parseAssetNotes({ size: 2 }).errors.join("\n"), /size: unknown field/);
+  assert.match(parseAssetNotes([]).errors.join("\n"), /expected an object/);
+});
+
 test("any slide may carry a tag, and a tag is a label", () => {
   assert.deepEqual(checkPost(photo({ tag: "Allfit Space" }), slug).errors, []);
   const tagged = (tag: string) => ({ lang: "es", targets: ["instagram-feed"], slides: [{ template: "statement", tone: "void", tag, title: ["Cada serie", "cuenta."] }] });
@@ -126,6 +292,16 @@ test("any slide may carry a tag, and a tag is a label", () => {
   assert.match(checkPost(tagged("Una frase entera no es una etiqueta"), slug).errors.join("\n"), /slides\[0\]\.tag: at most 28 characters/);
   // A tag is published copy, so the brand's rules read it too.
   assert.match(checkPost(tagged("Allfit"), slug).errors.join("\n"), /slides\[0\]/);
+});
+
+test("a product slide shows any of the mockups, and every mockup says its shape", () => {
+  const shown = (mockup: string) => ({ lang: "es", targets: ["instagram-feed"], slides: [{ template: "product", tone: "void", title: ["Cada serie", "cuenta."], mockup }] });
+  for (const kind of mockupKinds) {
+    assert.deepEqual(checkPost(shown(kind), slug).errors, [], kind);
+    assert.ok(["phone", "panel", "card"].includes(mockupShapes[kind]), kind);
+  }
+  // Every screen of the app is shown on the phone, whatever it is named.
+  for (const kind of mockupKinds.filter((kind) => kind.startsWith("space-"))) assert.equal(mockupShapes[kind], "phone", kind);
 });
 
 test("the product from close shows more of itself the less the slide says", () => {

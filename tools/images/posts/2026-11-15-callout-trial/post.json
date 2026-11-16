@@ -1,0 +1,10 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-portrait", "instagram-story"],
+  "slides": [
+    { "template": "product-callout", "tone": "signal", "tag": "Allfit Space", "title": ["Supera", "tu última", "sesión."], "giant": "tu última", "mockup": "space-session" },
+    { "template": "product-callout", "tone": "void", "tag": "Allfit Space", "title": ["Supera", "tu última", "sesión."], "giant": "tu última", "mockup": "space-session" },
+    { "template": "product-callout", "tone": "chalk", "tag": "Allfit Studio", "title": ["Tus clientes entrenan.", "Tú ves cada sesión."], "mockup": "studio-review", "person": "Kevin" },
+    { "template": "product-callout", "tone": "void", "title": ["Una identidad", "que no se queda", "en el gimnasio."], "giant": "Una identidad", "mockup": "fitness-id" }
+  ]
+}

@@ -5,7 +5,8 @@
  *   check [slug]      validate posts: shape and brand copy rules (no browser)
  *   preview           open the live gallery while editing posts or templates
  *   render [slug]     export every target of every post to out/<slug>/
- *   matte <photo>     cut the people out of a photograph, for headlines set behind them
+ *   matte <photo>     cut the people out of a photograph, for what is set behind them;
+ *                     with --people, keep the people alone and leave out what they hold
  *
  * Rendering serves the same page the preview shows and photographs it with Chromium at the
  * exact canvas size, so an export never differs from what was previewed. A render fails,
@@ -21,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import { checkPost } from "./check.ts";
 import type { CheckedPost } from "./check.ts";
 import { formats } from "./formats.ts";
-import { findPhoto, findPhotoLibrary, mattePhoto } from "./photos/library.ts";
+import { findAsset, findPhoto, findPhotoLibrary, mattePeople, mattePhoto } from "./photos/library.ts";
 import type { Format, Network } from "./formats.ts";
 import type { Post } from "./post.ts";
 import { slugPattern } from "./schema.ts";
@@ -107,28 +108,47 @@ async function preview(): Promise<void> {
 async function missingPhotos(checked: CheckedPost[]): Promise<string[]> {
   const named = checked.flatMap(({ slug, post }) =>
     (post?.slides ?? []).flatMap((slide, index) =>
-      slide.template === "photo" || slide.template === "photo-behind" || slide.template === "photo-product"
-        ? [{ where: `${slug} · slides[${index}].photo`, name: slide.photo, behind: slide.template === "photo-behind" }]
-        : [],
+      slide.template === "photo" || slide.template === "photo-behind" || slide.template === "photo-product" || slide.template === "photo-mark" || slide.template === "photo-line" || slide.template === "photo-poster"
+        ? [{ where: `${slug} · slides[${index}].photo`, name: slide.photo, behind: slide.template === "photo-behind", people: slide.template === "photo-mark" && slide.mark === "behind" }]
+        : slide.template === "circled" && slide.wall !== undefined
+          ? [{ where: `${slug} · slides[${index}].wall`, name: slide.wall, behind: false, people: false }]
+          : [],
     ),
   );
   if (named.length === 0) return [];
   const library = await findPhotoLibrary();
   const found = await Promise.all(
-    named.map(async ({ where, name, behind }) => {
+    named.map(async ({ where, name, behind, people }) => {
       const { photo, errors } = await findPhoto(library, name);
-      if (photo && behind && !photo.matte) errors.push(`"${name}" has no matte yet; run: npm run images matte ${name}`);
+      if (photo && (behind || people) && !photo.matte) errors.push(`"${name}" has no matte yet; run: npm run images matte ${name}`);
+      else if (photo && people && !photo.people) errors.push(`"${name}" has no people matte yet; run: npm run images matte ${name} --people`);
       return errors.map((error) => `${where}: ${error}`);
     }),
   );
   return [...new Set(found.flat())];
 }
 
-async function matte(name?: string): Promise<void> {
+/** A post's assets live in the studio folder too; a render stops early when one is not there or cannot be set on a ground. */
+async function missingAssets(checked: CheckedPost[]): Promise<string[]> {
+  const named = checked.flatMap(({ slug, post }) =>
+    (post?.slides ?? []).flatMap((slide, index) => (slide.template === "partner" || slide.template === "asset" ? [{ where: `${slug} · slides[${index}].asset`, name: slide.asset }] : [])),
+  );
+  if (named.length === 0) return [];
+  const library = await findPhotoLibrary();
+  const found = await Promise.all(named.map(async ({ where, name }) => (await findAsset(library, name)).errors.map((error) => `${where}: ${error}`)));
+  return [...new Set(found.flat())];
+}
+
+async function matte(name: string | undefined, people: boolean): Promise<void> {
   if (!name) fail("Name the photograph to cut out: npm run images matte IMG_2132");
   const library = await findPhotoLibrary();
   const { photo, errors } = await findPhoto(library, name);
   if (!photo) fail(errors.join("\n"));
+  if (people) {
+    console.log(`${name}: ${await mattePeople(library, photo, name)}`);
+    console.log(`People matte written to ${library.mattes}. Look at the preview before publishing: a limb in shadow can be cut short.`);
+    return;
+  }
   console.log(`${name}: ${await mattePhoto(library, photo, name)}`);
   console.log(`Matte written to ${library.mattes}. Look at the preview before publishing: a matte can miss a hand or keep a piece of the background.`);
 }
@@ -144,8 +164,8 @@ function fileName(format: Format, slide: number, slides: number): string {
 async function render(only: string | undefined, scale: number): Promise<void> {
   const checked = await loadPosts(only);
   if (printErrors(checked)) fail("\nNothing was rendered. Fix the posts above first.");
-  const missing = await missingPhotos(checked);
-  if (missing.length > 0) fail(`Nothing was rendered. These photographs cannot be used:\n${missing.map((line) => `  - ${line}`).join("\n")}`);
+  const missing = [...(await missingPhotos(checked)), ...(await missingAssets(checked))];
+  if (missing.length > 0) fail(`Nothing was rendered. This material of the studio folder cannot be used:\n${missing.map((line) => `  - ${line}`).join("\n")}`);
 
   const { chromium } = await import("playwright");
   const { server, url } = await startServer(true);
@@ -229,8 +249,8 @@ switch (command) {
     await render(argument, scale);
     break;
   case "matte":
-    await matte(argument);
+    await matte(argument, flags.includes("--people"));
     break;
   default:
-    fail("Usage: npm run images <new <name> | check [slug] | preview | render [slug] [--scale=2] | matte <photo>>");
+    fail("Usage: npm run images <new <name> | check [slug] | preview | render [slug] [--scale=2] | matte <photo> [--people]>");
 }

@@ -1,0 +1,9 @@
+{
+  "lang": "es",
+  "targets": ["instagram-portrait"],
+  "slides": [
+    { "template": "photo-poster", "photo": "EDIT_0004", "grade": "mono", "frame": "width", "title": ["The next", "move."] },
+    { "template": "photo-poster", "photo": "EDIT_0004", "grade": "mono", "frame": "width", "title": ["The next", "move."], "brand": "lockup" },
+    { "template": "photo-poster", "photo": "EDIT_0004", "grade": "mono", "frame": "width", "title": ["The next", "move."], "speed": 0.7, "sweep": "down" }
+  ]
+}

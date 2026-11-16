@@ -2,12 +2,19 @@
  * The templates: one way of composing a slide each.
  *
  * - `statement`: a headline and nothing to compete with it.
+ * - `circled`: a phrase alone on a worn ground, one of its lines circled by hand (`circled.tsx`).
  * - `ledger`: one large value set against the record that answers it.
  * - `product`: a headline beside the product, shown working.
  * - `product-close`: the product from close, cut by the canvas, over the copy (`close.tsx`).
+ * - `product-callout`: the product with one piece of its screen pulled out and drawn larger (`callout.tsx`).
  * - `photo`: a photograph graded to the brand, with the headline beside its subject (`photo.tsx`).
  * - `photo-behind`: the same photograph with the headline set behind its subject.
  * - `photo-product`: the photograph's subject above, the product shown working below.
+ * - `photo-mark`: the photograph and the brand's mark, and nothing else.
+ * - `photo-line`: the photograph, one short line said quietly, and the mark under it.
+ * - `photo-poster`: the photograph under grain, the mark small at the top and one phrase large across the subject.
+ * - `partner`: the lockup beside another company's logo (`partner.tsx`).
+ * - `asset`: another company's logo alone on the brand's ground.
  *
  * A template spends its emphasis once. Add a template when a post needs a composition these
  * cannot give, not a variant flag on an existing one.
@@ -17,9 +24,12 @@ import { FitBox, FitText } from "@allfitone-tools/brand-kit/fit.tsx";
 
 import type { Format } from "../formats.ts";
 import type { Lang, LedgerSlide, ProductSlide, Slide, StatementSlide } from "../post.ts";
+import { ProductCallout } from "./callout.tsx";
+import { Circled } from "./circled.tsx";
 import { ProductClose } from "./close.tsx";
 import { Canvas, SignOff, Tag, isTall } from "./frame.tsx";
 import { Mockup, leanOf, shapeOf } from "./mockup.tsx";
+import { Partner } from "./partner.tsx";
 import { Photo } from "./photo.tsx";
 
 interface TemplateProps<T extends Slide> {
@@ -107,15 +117,25 @@ export function SlideView({ slide, format, lang }: TemplateProps<Slide>) {
   switch (slide.template) {
     case "statement":
       return <Statement slide={slide} format={format} lang={lang} />;
+    case "circled":
+      return <Circled slide={slide} format={format} lang={lang} />;
     case "ledger":
       return <Ledger slide={slide} format={format} lang={lang} />;
     case "product":
       return <Product slide={slide} format={format} lang={lang} />;
     case "product-close":
       return <ProductClose slide={slide} format={format} lang={lang} />;
+    case "product-callout":
+      return <ProductCallout slide={slide} format={format} lang={lang} />;
+    case "partner":
+    case "asset":
+      return <Partner slide={slide} format={format} lang={lang} />;
     case "photo":
     case "photo-behind":
     case "photo-product":
+    case "photo-mark":
+    case "photo-line":
+    case "photo-poster":
       return <Photo slide={slide} format={format} lang={lang} />;
   }
 }

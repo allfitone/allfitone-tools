@@ -73,6 +73,27 @@ function average(values: number[]): number {
 }
 
 /** `focus` is the photograph's focus box, in fractions of the thumbnail. */
+/**
+ * How much is drawn near a photograph's top and near its bottom: the average step in light from one
+ * point to the next, across and down, in the outer strip. A wall or a sky is near zero; things are not.
+ */
+export function edgeDetail({ values, columns }: Luminance): { top: number; bottom: number } {
+  const rows = columns > 0 ? Math.floor(values.length / columns) : 0;
+  const depth = Math.max(2, Math.round(rows * 0.1));
+  if (rows < depth * 2 || columns < 2) return { top: 0, bottom: 0 };
+  const at = (row: number, column: number) => values[row * columns + column] ?? 0;
+  const detail = (from: number) => {
+    const steps: number[] = [];
+    for (let row = from; row < from + depth - 1; row += 1) {
+      for (let column = 0; column < columns - 1; column += 1) {
+        steps.push(Math.abs(at(row, column + 1) - at(row, column)) + Math.abs(at(row + 1, column) - at(row, column)));
+      }
+    }
+    return average(steps);
+  };
+  return { top: detail(0), bottom: detail(rows - depth) };
+}
+
 export function measureLevels({ values, columns }: Luminance, focus: Region): Levels {
   if (values.length === 0 || columns <= 0) return { black: 0, white: 1, mean: 0.5, focus: 0.5 };
   const rows = values.length / columns;

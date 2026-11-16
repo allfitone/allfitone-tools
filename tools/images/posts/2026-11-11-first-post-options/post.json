@@ -1,0 +1,11 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-story"],
+  "slides": [
+    { "template": "photo-mark", "photo": "IMG_2132", "grade": "mono", "mark": "behind", "tip": { "x": 0.315, "y": 0.69 }, "height": 0.41 },
+    { "template": "photo-mark", "photo": "IMG_2132", "grade": "ink", "mark": "behind", "tip": { "x": 0.315, "y": 0.69 }, "height": 0.41 },
+    { "template": "photo-mark", "photo": "IMG_2132", "grade": "natural", "mark": "behind", "tip": { "x": 0.315, "y": 0.69 }, "height": 0.41 },
+    { "template": "photo-mark", "photo": "IMG_2132", "grade": "mono", "mark": "sign" },
+    { "template": "photo-mark", "photo": "IMG_2132", "grade": "natural", "mark": "sign" }
+  ]
+}

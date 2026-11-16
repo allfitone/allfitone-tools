@@ -1,0 +1,12 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-portrait", "instagram-story"],
+  "slides": [
+    { "template": "product", "tone": "signal", "tag": "Allfit Space", "title": ["Supera", "tu última", "sesión."], "mockup": "space-session" },
+    { "template": "product", "tone": "void", "tag": "Allfit Space", "title": ["Supera", "tu última", "sesión."], "mockup": "space-today" },
+    { "template": "product", "tone": "chalk", "tag": "Allfit Space", "title": ["Supera", "tu última", "sesión."], "mockup": "space-history" },
+    { "template": "product", "tone": "void", "tag": "Allfit Space", "title": ["Supera", "tu última", "sesión."], "mockup": "space-food" },
+    { "template": "product-callout", "tone": "void", "tag": "Allfit Space", "title": ["Supera", "tu última", "sesión."], "giant": "tu última", "mockup": "space-history" },
+    { "template": "product-callout", "tone": "signal", "tag": "Allfit Space", "title": ["Supera", "tu última", "sesión."], "giant": "tu última", "mockup": "space-today" }
+  ]
+}

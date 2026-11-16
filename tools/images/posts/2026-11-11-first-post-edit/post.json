@@ -1,0 +1,9 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-story", "tiktok-photo"],
+  "slides": [
+    { "template": "photo-mark", "photo": "EDIT_0001", "grade": "natural", "frame": "whole", "mark": "behind", "tip": { "x": 0.3875, "y": 0.6046 }, "height": 0.45 },
+    { "template": "photo-mark", "photo": "EDIT_0001", "grade": "mono", "frame": "whole", "mark": "behind", "tip": { "x": 0.3875, "y": 0.6046 }, "height": 0.45 },
+    { "template": "photo-mark", "photo": "EDIT_0001", "grade": "ink", "frame": "whole", "mark": "behind", "tip": { "x": 0.3875, "y": 0.6046 }, "height": 0.45 }
+  ]
+}

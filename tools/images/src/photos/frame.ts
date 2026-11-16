@@ -145,5 +145,48 @@ export function frameAbove(photo: { width: number; height: number }, focus: Box,
   return { width, height, x, y, focus: box, side: "floor", reach: Math.round(format.height - (bottom + focusGap)), ground: { from, solid } };
 }
 
+/** For a photograph that carries only the mark: how far down the canvas the middle of its focus sits. */
+const markFocus = 0.6;
+
+/** The crop for a photograph with nothing set on it: the focus in the middle of the width, a little under the middle of the height. */
+export function frameAlone(photo: { width: number; height: number }, focus: Box, format: Format, middle = format.height * markFocus): PhotoFrame {
+  const scale = Math.max(format.width / photo.width, format.height / photo.height);
+  const width = photo.width * scale;
+  const height = photo.height * scale;
+  const x = clamp(format.width / 2 - (focus.x + focus.width / 2) * width, format.width - width, 0);
+  const y = clamp(middle - (focus.y + focus.height / 2) * height, format.height - height, 0);
+  const box = { left: x + focus.x * width, top: y + focus.y * height, width: focus.width * width, height: focus.height * height };
+  return { width, height, x, y, focus: box, side: "top", reach: 0 };
+}
+
+/**
+ * A photograph that keeps its width, edge to edge of the canvas, for one whose sides cannot be cropped
+ * or drawn out: something touches them. A taller canvas leaves room past the `quiet` edge, as a
+ * photograph shown whole does; a shorter one crops the height around the focus.
+ */
+export function frameWidth(photo: { width: number; height: number }, focus: Box, format: Format, quiet: "top" | "bottom", middle = format.height * markFocus): PhotoFrame {
+  const width = format.width;
+  const height = (photo.height * width) / photo.width;
+  const fits = height <= format.height;
+  const against = quiet === "top" ? format.height - height : 0;
+  const y = fits ? against : clamp(middle - (focus.y + focus.height / 2) * height, format.height - height, 0);
+  const box = { left: focus.x * width, top: y + focus.y * height, width: focus.width * width, height: focus.height * height };
+  return { width, height, x: 0, y, focus: box, side: "top", reach: 0 };
+}
+
+/**
+ * A photograph shown whole: as large as fits, in the middle of the width. Where the canvas is taller,
+ * it stands against the edge that is not `quiet`, so the room left over opens past the quiet one.
+ */
+export function frameWhole(photo: { width: number; height: number }, focus: Box, format: Format, quiet: "top" | "bottom"): PhotoFrame {
+  const scale = Math.min(format.width / photo.width, format.height / photo.height);
+  const width = photo.width * scale;
+  const height = photo.height * scale;
+  const x = (format.width - width) / 2;
+  const y = quiet === "top" ? format.height - height : 0;
+  const box = { left: x + focus.x * width, top: y + focus.y * height, width: focus.width * width, height: focus.height * height };
+  return { width, height, x, y, focus: box, side: "top", reach: 0 };
+}
+
 /** A photograph is named by its file name without the extension: no folders, no dots. */
 export const photoName = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;

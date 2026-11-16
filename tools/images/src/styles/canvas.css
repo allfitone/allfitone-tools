@@ -27,6 +27,73 @@
 /* The tag: a label in the tone's accent. It hugs the copy under it closer than the copy's own rows do. */
 .tag { flex: none; align-self: flex-start; width: max-content; max-width: 100%; margin-bottom: -12px; border-radius: var(--afo-radius-pill); background: var(--tone-accent); padding: 10px 26px 12px; color: var(--tone-ground); font-size: 32px; font-weight: var(--afo-font-weight-bold); line-height: 1.2; white-space: nowrap; }
 
+/* --- Circled --------------------------------------------------------------------------- */
+
+/* The phrase stands in the middle of the canvas's height, flush left, with room at its right for the ring. */
+.circled-box { display: flex; min-height: 0; flex: 1; flex-direction: column; justify-content: center; width: 85.5%; margin-left: 26px; }
+.circled-phrase { flex: none; align-self: flex-start; width: max-content; font-family: var(--afo-font-family-body); font-weight: var(--afo-font-weight-extrabold); letter-spacing: -.05em; word-spacing: .06em; }
+.circled-word { position: relative; display: inline-block; }
+.circled-ring, .circled-ticks { position: absolute; z-index: 1; overflow: visible; fill: none; stroke: var(--tone-accent); stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.circled-ring { top: calc(50% - .525em); left: -.22em; width: calc(100% + .44em); height: 1.1em; stroke-width: .04em; }
+.circled-ticks { bottom: calc(50% + .34em); left: calc(100% - .1em); width: .6em; height: .6em; stroke-width: 4.2px; }
+/* Said loud: the headline face in capitals, each line leaning as the mark does, and a heavier pen. A spray says it the same way. */
+.circled-box:is([data-voice="loud"], [data-voice="spray"]) { width: 80%; }
+.circled-box:is([data-voice="loud"], [data-voice="spray"]) .circled-phrase { font-family: var(--afo-font-family-display); letter-spacing: -.018em; word-spacing: -.04em; text-transform: uppercase; }
+.circled-box:is([data-voice="loud"], [data-voice="spray"]) .poster-line { transform: skewX(-9deg); transform-origin: 0 100%; }
+.circled-box:is([data-voice="loud"], [data-voice="spray"]) .circled-ring { top: calc(50% - .5em); left: -.2em; width: calc(100% + .42em); height: 1.1em; stroke-width: .05em; }
+.circled-box:is([data-voice="loud"], [data-voice="spray"]) .circled-ticks { bottom: calc(50% + .2em); left: calc(100% - .07em); width: .6em; height: .6em; stroke-width: 4.6px; }
+/* Sprayed: no two lines quite parallel, each letter a little off the last, and the wall's colour just showing through the paint. */
+.circled-box[data-voice="spray"] { opacity: .96; }
+.circled-box[data-voice="spray"] .circled-phrase { letter-spacing: .022em; }
+.circled-box[data-voice="spray"] .poster-line:nth-child(odd) { transform: skewX(-9deg) rotate(-.7deg); }
+.circled-box[data-voice="spray"] .poster-line:nth-child(even) { transform: skewX(-9deg) rotate(.5deg); }
+.circled-letter { display: inline-block; }
+/* Paint that runs: it hangs from the baseline and falls straight, whatever way its line leans. It starts wide, thins, and ends in a bead. */
+.circled-drips { position: relative; display: inline-block; width: 0; height: 0; }
+.circled-drips i { position: absolute; top: -.07em; width: .07em; margin-left: -.035em; transform: skewX(9deg); transform-origin: 50% 0; }
+.circled-drips i::before { content: ""; position: absolute; inset: 0; background: currentColor; clip-path: polygon(0 0, 100% 0, 74% 14%, 66% 100%, 34% 100%, 26% 14%); }
+.circled-drips i::after { content: ""; position: absolute; bottom: -.02em; left: 50%; width: .05em; height: .07em; margin-left: -.025em; border-radius: 45% 45% 50% 50%; background: currentColor; }
+.wall-layer { position: absolute; top: 0; left: 0; display: block; pointer-events: none; }
+.wall-layer[data-layer="relief"] { z-index: 2; }
+.circled-brand { position: absolute; top: 0; left: 26px; }
+/* On a wall the brand is not painted: it stands over the wall's relief, whole. */
+.wall-layer ~ .canvas-safe .circled-brand { z-index: 3; }
+.circled-brand svg { display: block; width: auto; height: 68px; }
+.circled-brand[data-brand="mark"] svg { height: 76px; }
+.circled-worn { position: absolute; top: 0; left: 0; display: block; pointer-events: none; }
+
+/* --- Product callout -------------------------------------------------------------------- */
+
+/* The sign-off and the tag share the top row; the headline runs under them, one line giant. */
+.circled-defs, .callout-defs { position: absolute; width: 0; height: 0; }
+.callout-top { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 32px; }
+.callout-top .tag { align-self: center; margin-bottom: 0; }
+.callout-headline { display: flex; flex: none; flex-direction: column; row-gap: 16px; margin-top: 52px; }
+.callout-run { width: 100%; }
+.callout-run[data-size="giant"] .poster { letter-spacing: -.03em; }
+/* The stage: beside a phone the copy keeps the left and stands on the floor; a wide object lies under the copy. */
+.callout-stage { display: flex; min-height: 0; flex: 1; margin-top: 40px; }
+.callout-stage[data-layout="split"] { column-gap: 40px; }
+.callout-stage[data-layout="stacked"] { flex-direction: column; row-gap: 36px; }
+.callout-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; justify-content: flex-end; padding-bottom: var(--floor-clear); }
+.callout-stage[data-layout="stacked"] .callout-copy { flex: none; padding-bottom: 0; }
+.callout-object { display: flex; flex: none; min-width: 0; align-items: flex-start; justify-content: flex-end; margin-bottom: calc(var(--safe-bottom) * -1); }
+.callout-stage[data-layout="split"] .callout-object { width: 50%; }
+.callout-stage[data-layout="stacked"] .callout-object { min-height: 0; flex: 1; justify-content: center; }
+/* A panel is as wide as the canvas and stops short of the floor: it stands midway between the headline and the torn edge. */
+.callout-stage[data-shape="panel"] .callout-object { box-sizing: border-box; align-items: safe center; justify-content: flex-start; padding-bottom: var(--floor-top); }
+/* The second ground, torn. Chalk under the cyan and the ink; the cyan under the chalk. */
+.callout-floor { position: absolute; top: 0; left: 0; display: block; fill: var(--afo-color-neutral-chalk); }
+.canvas[data-tone="chalk"] .callout-floor { fill: var(--afo-color-brand-primary); }
+.callout-fringe { opacity: .5; }
+.callout-arrow { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--tone-text); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+/* The plate: the mockup's own dark, edged in the ground's colour so it reads as cut out of it. */
+.callout-plate { position: absolute; box-sizing: border-box; border-style: solid; border-color: var(--tone-ground); background: var(--afo-color-ink-void); box-shadow: 0 34px 70px -18px color-mix(in srgb, var(--afo-color-ink-void) 62%, transparent); }
+.canvas[data-tone="void"] .callout-plate { border-color: var(--tone-accent); }
+.callout-lens { box-sizing: border-box; overflow: hidden; }
+.callout-window { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.callout-clone { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+
 /* --- Ledger --------------------------------------------------------------------------- */
 
 /* One value at full size against the record that answers it. The imbalance is the argument. */
@@ -58,7 +125,6 @@
 
 /* On chalk the dark object needs a floor to stand on; on ink its own edge is enough. */
 .canvas[data-tone="chalk"] .fit-box > * { box-shadow: 0 28px 60px color-mix(in srgb, var(--afo-color-ink-void) 24%, transparent), 0 6px 14px color-mix(in srgb, var(--afo-color-ink-void) 12%, transparent); }
-.canvas[data-tone="void"] .phone-shell { box-shadow: 0 0 0 1px color-mix(in srgb, var(--afo-color-brand-light) 16%, transparent); }
 
 /* --- Product, close ------------------------------------------------------------------- */
 
@@ -76,6 +142,32 @@
 .canvas[data-tone="void"] .close-light { position: absolute; inset: 0; background: radial-gradient(ellipse 84% 44% at 50% calc(var(--close-top) + 15%), color-mix(in srgb, var(--afo-color-brand-primary) 44%, transparent) 0%, color-mix(in srgb, var(--afo-color-brand-primary) 26%, transparent) 46%, transparent 100%); }
 .close-copy { display: flex; flex: none; min-height: 0; flex-direction: column; justify-content: flex-end; row-gap: 32px; height: var(--close-room); margin-top: auto; }
 
+/* --- Partner -------------------------------------------------------------------------- */
+
+/*
+ * Two marks side by side in the middle of the canvas, the brand first, and nothing else unless a
+ * line is written to go under them. `partner.tsx` gives each mark its size and the row its air.
+ * The lockup is capitals in the display face, so a line is set in sentence case and a lighter
+ * weight: read after the marks, and never taken for a third one.
+ */
+.partner { display: flex; min-height: 0; flex: 1; flex-direction: column; align-items: center; justify-content: center; row-gap: max(72px, var(--partner-clear)); }
+.partner .tag { align-self: center; margin-bottom: 0; }
+/* `--partner-clear` is the clear space the asset's owner asks for; a tag or a line never closes in past it. */
+.partner-light { position: absolute; top: 0; left: 0; display: block; }
+.partner-white { position: absolute; inset: 0; background: var(--afo-color-neutral-white); }
+.partner-pair { display: flex; flex: none; align-items: center; }
+.partner-pair[data-layout="stack"] { flex-direction: column; }
+.partner-brand, .partner-logo { flex: none; }
+.partner-brand { position: relative; }
+.partner-brand svg { position: absolute; top: 0; left: 0; display: block; max-width: none; }
+.partner-cross { display: block; flex: none; fill: none; stroke: var(--tone-text); stroke-width: 3.2; }
+.partner-rule { flex: none; background: var(--tone-dim); }
+.partner-logo { position: relative; }
+/* The file's empty margin is left outside this box; the audit measures the logo, not its crop. */
+.partner-crop { position: absolute; inset: 0; overflow: hidden; }
+.partner-crop img { position: absolute; top: 0; left: 0; display: block; max-width: none; }
+.partner-line { flex: none; width: max-content; font-family: var(--afo-font-family-display); font-weight: var(--afo-font-weight-medium); letter-spacing: -.01em; text-align: center; }
+
 /* --- Photo ---------------------------------------------------------------------------- */
 
 /*
@@ -84,6 +176,8 @@
  */
 .photo { position: absolute; inset: 0; overflow: hidden; background: var(--afo-color-ink-void); }
 .photo img { position: absolute; top: 0; left: 0; display: block; max-width: none; }
+/* Past an edge of a photograph shown whole: its outer line, drawn out across the band. */
+.photo-band { position: absolute; }
 .photo-filter { position: absolute; width: 0; height: 0; }
 .photo-focus { position: absolute; }
 
@@ -122,8 +216,34 @@
 /* Beside the copy a phone hangs from the top of the stage and runs off the canvas. */
 .photo-stage .product[data-layout="split"] .product-object[data-mode="bleed"] { align-items: flex-start; justify-content: flex-end; }
 
+/* The mark alone: placed by its middle, so `left` is where its centre goes. */
+.photo-mark { position: absolute; translate: -50% 0; }
+.photo-mark svg { display: block; width: auto; height: 100%; }
+/* A mark that stands in the picture is in the room: its edge is as soft as the photograph's. Its colour stays the brand's, whole. */
+.photo-mark:not([data-place="sign"]) { filter: blur(0.5px); }
+/* Its light, added to what is under it: in the air around it, and round the edge of the people in front. */
+.photo-mark-glow { position: absolute; top: 0; left: 0; mix-blend-mode: screen; pointer-events: none; }
+
+/*
+ * A line said quietly: small, in sentence case, in the open air of the photograph, with the mark under
+ * it as its signature. The photograph is the loud part; the mark is the one colour.
+ */
+.photo-line { position: absolute; display: flex; flex-direction: column; align-items: center; row-gap: 30px; translate: -50% -50%; color: var(--afo-color-neutral-chalk); text-align: center; }
+.photo-line p { font-family: var(--afo-font-family-display); font-size: 52px; font-weight: var(--afo-font-weight-medium); letter-spacing: -.008em; line-height: 1.06; white-space: nowrap; }
+.photo-line span { display: block; }
+.photo-line svg { display: block; width: auto; height: 88px; }
+
 /* Behind the subject: the headline hangs from the bottom of its band, into the focus, and the cut-out goes back over it. */
 .photo-copy[data-behind] { justify-content: flex-end; }
+/* A poster: the mark at the top, the phrase across the subject, both centred, and grain over everything. */
+.photo-poster-ink { position: absolute; width: 0; height: 0; }
+.photo-poster-mark { position: absolute; left: 50%; translate: -50% 0; }
+.photo-poster-mark svg { display: block; width: auto; height: 92px; }
+.photo-poster-shade { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 46%, transparent 30%, color-mix(in srgb, var(--afo-color-ink-void) 46%, transparent) 72%, color-mix(in srgb, var(--afo-color-ink-void) 78%, transparent) 100%); }
+.photo-poster-phrase { position: absolute; display: grid; justify-items: center; color: var(--afo-color-neutral-chalk); text-align: center; }
+.photo-poster-phrase .poster { align-self: center; letter-spacing: -.012em; line-height: .92; }
+/* The grain is softened by half a pixel: film clumps, a sensor speckles. */
+.photo-grain { position: absolute; top: 0; left: 0; display: block; pointer-events: none; filter: blur(.5px); }
 .photo-cutout { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .photo-cutout canvas { position: absolute; top: 0; left: 0; display: block; max-width: none; }
 

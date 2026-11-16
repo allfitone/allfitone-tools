@@ -14,6 +14,7 @@ export type Network = "instagram" | "tiktok" | "linkedin";
 
 export type FormatId =
   | "instagram-feed"
+  | "instagram-portrait"
   | "instagram-story"
   | "tiktok-photo"
   | "linkedin-square"
@@ -49,6 +50,16 @@ export const formats: Record<FormatId, Format> = {
     label: "Instagram feed",
     width: 1080,
     height: 1350,
+    safe: even,
+    output: "png",
+  },
+  // The feed's taller post, and the shape the profile grid shows: nothing of it is cropped there.
+  "instagram-portrait": {
+    id: "instagram-portrait",
+    network: "instagram",
+    label: "Instagram portrait",
+    width: 1080,
+    height: 1440,
     safe: even,
     output: "png",
   },

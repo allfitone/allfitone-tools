@@ -1,0 +1,9 @@
+{
+  "lang": "es",
+  "targets": ["instagram-feed", "instagram-story", "tiktok-photo"],
+  "slides": [
+    { "template": "photo-line", "photo": "EDIT_0004", "grade": "natural", "frame": "width", "title": ["Una más.", "Siempre."], "at": { "x": 0.2, "y": 0.2 } },
+    { "template": "photo-line", "photo": "EDIT_0004", "grade": "natural", "frame": "width", "title": ["Nadie la carga", "por ti."], "at": { "x": 0.2, "y": 0.2 } },
+    { "template": "photo-line", "photo": "EDIT_0004", "grade": "natural", "frame": "width", "title": ["La cuenta", "empieza en uno."], "at": { "x": 0.2, "y": 0.2 } }
+  ]
+}

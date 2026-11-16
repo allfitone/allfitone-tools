@@ -9,8 +9,8 @@
 import { formats, isFormatId } from "./formats.ts";
 import type { Network } from "./formats.ts";
 import { photoName } from "./photos/frame.ts";
-import { grades, langs, mockupKinds, templateIds, tones } from "./post.ts";
-import type { Grade, Lang, Lines, MockupKind, Post, Slide, Tone } from "./post.ts";
+import { circledVoices, grades, langs, markPlaces, mockupKinds, partnerJoints, partnerLayouts, photoFits, posterBrands, sweeps, templateIds, tones } from "./post.ts";
+import type { CircledSlide, ProductCalloutSlide, Grade, Lang, Lines, MarkPlace, MockupKind, PartnerSlide, PhotoLineSlide, PhotoMarkSlide, PhotoPoint, PhotoPosterSlide, Post, Slide, Tone } from "./post.ts";
 
 export interface ParseResult {
   post: Post | null;
@@ -21,6 +21,9 @@ export const slugPattern = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const networks: readonly Network[] = ["instagram", "tiktok", "linkedin"];
 const maxTitleLines = 5;
+const maxQuietLines = 4;
+/** A poster's phrase is read in one look. */
+const maxPosterLines = 3;
 const maxLedgerRows = 6;
 const maxSlides = 20;
 const maxTagLength = 28;
@@ -71,6 +74,14 @@ function lines(issues: Issues, path: string, value: unknown): Lines {
   return value.map((line, index) => text(issues, `${path}[${index}]`, line));
 }
 
+/** A place on a photograph, or nothing when the value is not one. */
+function photoPoint(value: unknown): PhotoPoint | null {
+  const share = (part: unknown) => (typeof part === "number" && part >= 0 && part <= 1 ? part : null);
+  const x = typeof value === "object" && value !== null && "x" in value ? share(value.x) : null;
+  const y = typeof value === "object" && value !== null && "y" in value ? share(value.y) : null;
+  return x === null || y === null ? null : { x, y };
+}
+
 function tone(issues: Issues, path: string, value: unknown): Tone {
   if (oneOf(value, tones)) return value;
   issues.add(path, `expected one of ${tones.join(", ")}`);
@@ -90,7 +101,9 @@ function slide(issues: Issues, path: string, value: unknown): Slide | null {
   const tag = optionalText(issues, `${path}.tag`, value.tag);
   if (tag !== undefined && tag.length > maxTagLength) issues.add(`${path}.tag`, `at most ${maxTagLength} characters; this has ${tag.length}`);
   const shaped = shape(issues, path, value, value.template);
-  return shaped && tag !== undefined ? { ...shaped, tag } : shaped;
+  // The mark stands alone and a quiet line is said alone: `shape` has already refused a tag beside them.
+  if (shaped.template === "photo-mark" || shaped.template === "photo-line" || shaped.template === "photo-poster" || shaped.template === "circled" || tag === undefined) return shaped;
+  return { ...shaped, tag };
 }
 
 function shape(issues: Issues, path: string, value: Json, template: Slide["template"]): Slide {
@@ -104,6 +117,21 @@ function shape(issues: Issues, path: string, value: Json, template: Slide["templ
         title: lines(issues, `${path}.title`, value.title),
         ...(body === undefined ? {} : { body }),
       };
+    }
+    case "circled": {
+      issues.unknownKeys(path, value, ["template", "title", "circle", "voice", "wall", "brand"]);
+      const title = lines(issues, `${path}.title`, value.title);
+      const circle = typeof value.circle === "string" ? value.circle : "";
+      if (title.filter((line) => line === circle).length !== 1) issues.add(`${path}.circle`, "expected one of the title's lines, written as it is there");
+      const circled: CircledSlide = { template: "circled", title, circle };
+      if (oneOf(value.voice, circledVoices)) circled.voice = value.voice;
+      else if (value.voice !== undefined) issues.add(`${path}.voice`, `expected one of ${circledVoices.join(", ")}`);
+      if (typeof value.wall === "string" && photoName.test(value.wall)) circled.wall = value.wall;
+      else if (value.wall !== undefined) issues.add(`${path}.wall`, "expected the wall's file name without its extension, such as brick-wall");
+      if ((circled.voice === "spray") !== (value.wall !== undefined)) issues.add(`${path}.wall`, "a spray phrase needs a wall, and only a spray phrase takes one");
+      if (oneOf(value.brand, posterBrands)) circled.brand = value.brand;
+      else if (value.brand !== undefined) issues.add(`${path}.brand`, `expected one of ${posterBrands.join(", ")}`);
+      return circled;
     }
     case "ledger": {
       issues.unknownKeys(path, value, ["template", "tag", "tone", "keep", "leave"]);
@@ -148,6 +176,126 @@ function shape(issues: Issues, path: string, value: Json, template: Slide["templ
         ...(body === undefined ? {} : { body }),
         ...(person === undefined ? {} : { person }),
       };
+    }
+    case "product-callout": {
+      issues.unknownKeys(path, value, ["template", "tag", "tone", "title", "giant", "body", "mockup", "person"]);
+      let mockup: MockupKind = "space-session";
+      if (oneOf(value.mockup, mockupKinds)) mockup = value.mockup;
+      else issues.add(`${path}.mockup`, `expected one of ${mockupKinds.join(", ")}`);
+      const title = lines(issues, `${path}.title`, value.title);
+      const body = optionalText(issues, `${path}.body`, value.body);
+      const person = optionalText(issues, `${path}.person`, value.person);
+      const pulled: ProductCalloutSlide = { template: "product-callout", tone: tone(issues, `${path}.tone`, value.tone), title, mockup };
+      const giant: unknown = value.giant;
+      if (typeof giant === "string" && title.filter((line) => line === giant).length === 1) pulled.giant = giant;
+      else if (giant !== undefined) issues.add(`${path}.giant`, "expected one of the title's lines, written as it is there");
+      if (body !== undefined) pulled.body = body;
+      if (person !== undefined) pulled.person = person;
+      return pulled;
+    }
+    case "partner": {
+      issues.unknownKeys(path, value, ["template", "tag", "tone", "asset", "title", "layout", "joint", "lockup", "size"]);
+      const asset = typeof value.asset === "string" && photoName.test(value.asset) ? value.asset : "";
+      if (!asset) issues.add(`${path}.asset`, "expected the asset's file name without its extension, such as partner-logo");
+      const layout: unknown = value.layout;
+      if (layout !== undefined && !oneOf(layout, partnerLayouts)) issues.add(`${path}.layout`, `expected one of ${partnerLayouts.join(", ")}`);
+      const size: unknown = value.size;
+      const sized = typeof size === "number" && size >= 0.5 && size <= 1;
+      if (size !== undefined && !sized) issues.add(`${path}.size`, "expected the pair's size against the largest that fits, from 0.5 to 1");
+      const joint: unknown = value.joint;
+      if (joint !== undefined && !oneOf(joint, partnerJoints)) issues.add(`${path}.joint`, `expected one of ${partnerJoints.join(", ")}`);
+      const lockup: unknown = value.lockup;
+      const reduced = typeof lockup === "number" && lockup >= 0.4 && lockup <= 1;
+      if (lockup !== undefined && !reduced) issues.add(`${path}.lockup`, "expected the lockup's size against its usual one, from 0.4 to 1");
+      let ground: PartnerSlide["tone"] = "void";
+      if (value.tone === "void" || value.tone === "chalk" || value.tone === "white") ground = value.tone;
+      else issues.add(`${path}.tone`, value.tone === "signal" ? "the lockup's cyan vanishes on the signal ground; set a partner on void, chalk or white" : "expected one of void, chalk, white");
+      return {
+        template: "partner",
+        tone: ground,
+        asset,
+        ...(value.title === undefined ? {} : { title: lines(issues, `${path}.title`, value.title) }),
+        ...(oneOf(layout, partnerLayouts) ? { layout } : {}),
+        ...(oneOf(joint, partnerJoints) ? { joint } : {}),
+        ...(typeof size === "number" && sized ? { size } : {}),
+        ...(typeof lockup === "number" && reduced ? { lockup } : {}),
+      };
+    }
+    case "asset": {
+      issues.unknownKeys(path, value, ["template", "tag", "tone", "asset", "title"]);
+      const asset = typeof value.asset === "string" && photoName.test(value.asset) ? value.asset : "";
+      if (!asset) issues.add(`${path}.asset`, "expected the asset's file name without its extension, such as partner-logo");
+      return { template: "asset", tone: value.tone === "white" ? "white" : tone(issues, `${path}.tone`, value.tone), asset, ...(value.title === undefined ? {} : { title: lines(issues, `${path}.title`, value.title) }) };
+    }
+    case "photo-mark": {
+      issues.unknownKeys(path, value, ["template", "photo", "grade", "mark", "tip", "height", "frame"]);
+      const photo = typeof value.photo === "string" && photoName.test(value.photo) ? value.photo : "";
+      if (!photo) issues.add(`${path}.photo`, "expected the photograph's file name without its extension, such as IMG_2132");
+      let grade: Grade = "natural";
+      if (oneOf(value.grade, grades)) grade = value.grade;
+      else issues.add(`${path}.grade`, `expected one of ${grades.join(", ")}`);
+      let mark: MarkPlace = "sign";
+      if (oneOf(value.mark, markPlaces)) mark = value.mark;
+      else issues.add(`${path}.mark`, `expected one of ${markPlaces.join(", ")}`);
+      const marked: PhotoMarkSlide = { template: "photo-mark", photo, grade, mark };
+
+      if (oneOf(value.frame, photoFits)) marked.frame = value.frame;
+      else if (value.frame !== undefined) issues.add(`${path}.frame`, `expected one of ${photoFits.join(", ")}`);
+
+      const tall: unknown = value.height;
+      if (tall !== undefined && mark === "sign") issues.add(`${path}.height`, "a mark that signs has its own height; only one set behind or over is told it");
+      else if (typeof tall === "number" && tall > 0 && tall <= 1) marked.height = tall;
+      else if (tall !== undefined) issues.add(`${path}.height`, "expected the mark's height as a fraction of the photograph's, such as 0.4");
+
+      if (value.tip === undefined) return marked;
+      const tip = photoPoint(value.tip);
+      if (!tip) {
+        issues.add(`${path}.tip`, 'expected a place on the photograph as fractions of it, such as { "x": 0.3, "y": 0.7 }');
+        return marked;
+      }
+      if (mark === "sign") issues.add(`${path}.tip`, "a mark that signs has its own place; only one set behind or over has a tip to place");
+      marked.tip = tip;
+      return marked;
+    }
+    case "photo-poster": {
+      issues.unknownKeys(path, value, ["template", "photo", "grade", "title", "brand", "grain", "frame", "speed", "sweep"]);
+      const photo = typeof value.photo === "string" && photoName.test(value.photo) ? value.photo : "";
+      if (!photo) issues.add(`${path}.photo`, "expected the photograph's file name without its extension, such as IMG_2132");
+      let grade: Grade = "natural";
+      if (oneOf(value.grade, grades)) grade = value.grade;
+      else issues.add(`${path}.grade`, `expected one of ${grades.join(", ")}`);
+      const title = lines(issues, `${path}.title`, value.title);
+      if (title.length > maxPosterLines) issues.add(`${path}.title`, `a poster's phrase is at most ${maxPosterLines} lines; this has ${title.length}`);
+      const grain: unknown = value.grain;
+      const grained = typeof grain === "number" && grain >= 0 && grain <= 1;
+      if (grain !== undefined && !grained) issues.add(`${path}.grain`, "expected how much grain, from 0 to 1");
+      const postered: PhotoPosterSlide = { template: "photo-poster", photo, grade, title, ...(typeof grain === "number" && grained ? { grain } : {}) };
+      const speed: unknown = value.speed;
+      if (typeof speed === "number" && speed >= 0 && speed <= 1) postered.speed = speed;
+      else if (speed !== undefined) issues.add(`${path}.speed`, "expected how far the photograph is swept, from 0 to 1");
+      if (oneOf(value.brand, posterBrands)) postered.brand = value.brand;
+      else if (value.brand !== undefined) issues.add(`${path}.brand`, `expected one of ${posterBrands.join(", ")}`);
+      if (oneOf(value.sweep, sweeps)) postered.sweep = value.sweep;
+      else if (value.sweep !== undefined) issues.add(`${path}.sweep`, `expected one of ${sweeps.join(", ")}`);
+      if (oneOf(value.frame, photoFits)) postered.frame = value.frame;
+      else if (value.frame !== undefined) issues.add(`${path}.frame`, `expected one of ${photoFits.join(", ")}`);
+      return postered;
+    }
+    case "photo-line": {
+      issues.unknownKeys(path, value, ["template", "photo", "grade", "title", "at", "frame"]);
+      const photo = typeof value.photo === "string" && photoName.test(value.photo) ? value.photo : "";
+      if (!photo) issues.add(`${path}.photo`, "expected the photograph's file name without its extension, such as IMG_2132");
+      let grade: Grade = "natural";
+      if (oneOf(value.grade, grades)) grade = value.grade;
+      else issues.add(`${path}.grade`, `expected one of ${grades.join(", ")}`);
+      const title = lines(issues, `${path}.title`, value.title);
+      if (title.length > maxQuietLines) issues.add(`${path}.title`, `a quiet line is at most ${maxQuietLines} lines; this has ${title.length}`);
+      const at = photoPoint(value.at);
+      if (!at) issues.add(`${path}.at`, 'expected where the line goes on the photograph, as fractions of it, such as { "x": 0.2, "y": 0.3 }');
+      const lined: PhotoLineSlide = { template: "photo-line", photo, grade, title, at: at ?? { x: 0.5, y: 0.5 } };
+      if (oneOf(value.frame, photoFits)) lined.frame = value.frame;
+      else if (value.frame !== undefined) issues.add(`${path}.frame`, `expected one of ${photoFits.join(", ")}`);
+      return lined;
     }
     case "photo":
     case "photo-behind":
