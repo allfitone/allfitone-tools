@@ -22,6 +22,20 @@
     "recede": { "scale": 0.84, "peek": 64, "turn": 4, "blur": 10, "dim": 0.3, "duration": 0.4, "ease": "expo.out" },
     "scroll": { "duration": 0.55, "ease": "expo.out" },
     "drift": { "speed": 44 },
+    "spotlight": {
+      "lens": 5.4,
+      "layout": 2.75,
+      "depth": 0.11,
+      "cut": 0.75,
+      "rise": { "size": 1.68, "tilt": 48, "drop": 12.5, "ease": "power2.out" },
+      "close": { "width": 1.04, "x": -16, "y": 24, "pitch": 10, "yaw": -27, "roll": 10 },
+      "push": { "width": 0.055, "x": -1, "y": -1.5, "pitch": 2, "yaw": -3, "roll": 1 },
+      "light": { "from": 0.13, "grow": 2.1, "close": 0.2, "tight": 1.25, "slide": 0.05, "ease": "sine.inOut" },
+      "glow": { "near": 0.0035, "far": 0.016 },
+      "focus": { "angle": 100, "at": 46 },
+      "grain": 0.045,
+      "log": { "first": 0.3, "every": 0.28 }
+    },
     "stagger": 0.07
   },
   "captions": {
@@ -53,7 +67,10 @@
       "row": "tick",
       "signoff": "sub",
       "word": "hit",
-      "dive": "hit"
+      "dive": "hit",
+      "spotlight": "sub",
+      "cut": "hit",
+      "log": "tick"
     }
   }
 }

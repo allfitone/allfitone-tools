@@ -8,7 +8,7 @@
  */
 
 /** Properties a tween may move. Layout properties are left out: they reflow, and they shake. */
-const animatable = ["opacity", "visibility", "x", "y", "xPercent", "yPercent", "scale", "scaleX", "scaleY", "rotation", "skewX", "skewY", "transformOrigin", "filter", "clipPath"] as const;
+const animatable = ["opacity", "visibility", "x", "y", "z", "xPercent", "yPercent", "scale", "scaleX", "scaleY", "rotation", "rotationX", "rotationY", "skewX", "skewY", "transformOrigin", "filter", "clipPath"] as const;
 export type Property = (typeof animatable)[number];
 export type Vars = Partial<Record<Property, number | string>>;
 

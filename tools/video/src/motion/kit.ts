@@ -5,10 +5,13 @@
  * first frame, and settles. Nothing eases in gently and nothing fades up. Every number
  * comes from the theme, and each primitive brings its own sound effect, so a scene that
  * uses `slam` gets the impact without naming it.
+ *
+ * Two moves stand outside that rule because they are not arrivals: `drift` and `shot` run
+ * for as long as their piece is on screen and never settle.
  */
 
 import type { Theme, CueName } from "../theme/theme.ts";
-import type { Score } from "./score.ts";
+import type { Score, Vars } from "./score.ts";
 
 /** A decaying, fixed pattern: the same shake every render. */
 const shakePattern: [number, number][] = [[-1, 0.55], [0.82, -0.7], [-0.6, 0.45], [0.42, -0.3], [-0.26, 0.18], [0.14, -0.1], [-0.06, 0.04]];
@@ -187,7 +190,15 @@ export class MotionKit {
     this.score.tween(target, at, duration, { yPercent: 0 }, { yPercent: percent }, ease);
   }
 
-  /** A slow, even slide for as long as a row is on screen. The one move that never settles. */
+  /**
+   * A camera move for as long as a shot lasts: under way on its first frame and cut while
+   * still moving. With `drift`, the one kind of move that never settles.
+   */
+  shot(target: string, start: number, end: number, from: Vars, to: Vars, ease = "none"): void {
+    this.score.tween(target, start, end - start, from, to, ease);
+  }
+
+  /** A slow, even slide for as long as a row is on screen. Like a shot, it never settles. */
   drift(target: string, start: number, end: number, direction: 1 | -1): void {
     const half = (this.theme.motion.drift.speed * (end - start)) / 2;
     this.score.tween(target, start, end - start, { x: -direction * half }, { x: direction * half }, "none");

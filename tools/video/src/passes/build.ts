@@ -86,7 +86,7 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
       const format = formatOf(theme, id);
       const frozen = await stage.freeze({ plan, format, theme, maxZoom });
       const styles = cleanCss(frozen.css, { serverUrl: stage.serverUrl, roots: [toolRoot, repoRoot] });
-      const score = writeScore(plan, theme, frozen);
+      const score = writeScore(plan, theme, format, frozen);
       // One mix serves every format, so they must agree on when things happen.
       const timing = JSON.stringify([keyMoments(score, plan), score.cues]);
       if (projects.length > 0 && timing !== JSON.stringify([keys, cues])) problems.push(`${id}: its motion is timed differently from ${projects[0]?.format}; a scene is timing itself on something only one format has`);

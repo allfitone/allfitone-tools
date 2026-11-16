@@ -9,15 +9,22 @@
  * Node when a video is built and that one runs in the browser.
  */
 
+import { captureSize, phoneScreens, screenFocus } from "@allfitone-tools/brand-kit/mockups/screens.ts";
+
 import type { MotionKit } from "../motion/kit.ts";
 import type { PlannedOverlay, PlannedCaption, PlannedScene, Plan } from "../recipe/plan.ts";
-import type { ChipsScene, FigureScene, SceneType } from "../recipe/types.ts";
+import type { ChipsScene, FigureScene, SceneType, SpotlightScene } from "../recipe/types.ts";
 import type { Behind } from "../stage/input.ts";
+import type { Format } from "../theme/theme.ts";
+import { playSession } from "./live.ts";
 import { odometer } from "./odometer.ts";
+import { standingWidth } from "./rig.ts";
 
 export interface SceneMotion {
   planned: PlannedScene;
   kit: MotionKit;
+  /** The frame being composed, for a move measured against it. */
+  format: Format;
   lang: Plan["lang"];
   /** Selectors of the scene's parts with this name, in document order; with `item`, those of one screen of a deck. */
   parts(name: string, item?: number): string[];
@@ -270,6 +277,71 @@ function figure(context: SceneMotion): void {
   kit.score.key(Math.min(land + kit.theme.motion.punch.duration + kit.frame, planned.end - kit.frame));
 }
 
+/**
+ * Two shots of one phone. In the first the camera starts low over the phone lying back,
+ * comes up it and backs away until it stands whole, while the pool of light crosses the
+ * screen to what the screen is there to show and opens over all of it. The second cuts in
+ * close from one side and keeps pushing. Neither settles: each is under way on its first
+ * frame.
+ *
+ * The camera never zooms. The rig is laid out `layout` times the phone's standing size, so
+ * the phone looks `size` times that size when the rig stands at `lens * (1 - layout / size)`.
+ */
+function spotlight(context: SceneMotion): void {
+  const { planned, kit } = context;
+  const scene = planned.scene as SpotlightScene;
+  const { lens, layout, cut, rise, close, push, light, log } = kit.theme.motion.spotlight;
+  const start = planned.start;
+  const end = context.until;
+  const cutAt = Math.round((start + (planned.end - start) * cut) / kit.frame) * kit.frame;
+  const stand = (size: number) => context.format.width * lens * (1 - layout / size);
+  // The close shot is measured on the frame's width, so every format reads the same lines of the screen.
+  const near = (width: number) => stand((width * context.format.width) / standingWidth(context.format));
+  // Brought past its laid-out size the phone would be enlarged pixels, and the close shot soft.
+  const closest = Math.max(rise.size, ((close.width + Math.max(0, push.width)) * context.format.width) / standingWidth(context.format));
+  if (closest > layout) throw new Error(`A spotlight brings the phone to ${closest.toFixed(2)} of its standing size in ${context.format.id}, past motion.spotlight.layout (${layout}).`);
+
+  const focus = screenFocus[phoneScreens[scene.mockup]];
+  // The light is three screens tall with its pool in the middle: this lays the pool at a share of the screen's height.
+  const poolAt = (share: number) => ((share - 0.5) * 100) / 3;
+  const shown = (focus.top + focus.height / 2) / captureSize.height;
+
+  for (const rig of context.parts("rig")) {
+    kit.shot(rig, start, cutAt, { z: stand(rise.size), xPercent: 0, yPercent: rise.drop, rotationY: 0, rotation: 0 }, { z: stand(1), xPercent: 0, yPercent: 0, rotationY: 0, rotation: 0 });
+    // The tilt is spent early, so the phone is already upright while the camera is still backing away.
+    kit.shot(rig, start, cutAt, { rotationX: rise.tilt }, { rotationX: 0 }, rise.ease);
+    kit.shot(
+      rig,
+      cutAt,
+      end,
+      { z: near(close.width), xPercent: close.x, yPercent: close.y, rotationX: close.pitch, rotationY: close.yaw, rotation: close.roll },
+      { z: near(close.width + push.width), xPercent: close.x + push.x, yPercent: close.y + push.y, rotationX: close.pitch + push.pitch, rotationY: close.yaw + push.yaw, rotation: close.roll + push.roll },
+    );
+  }
+  for (const pool of context.parts("light")) {
+    kit.shot(pool, start, cutAt, { yPercent: poolAt(light.from), scaleY: 1 }, { yPercent: poolAt(shown), scaleY: light.grow }, light.ease);
+    kit.shot(pool, cutAt, end, { yPercent: poolAt(light.close), scaleY: light.tight }, { yPercent: poolAt(light.close + light.slide), scaleY: light.tight });
+  }
+  // The near end of the phone is soft while it lies back, and sharp by the time it stands.
+  for (const floor of context.parts("floor")) kit.shot(floor, start, cutAt, { opacity: 1 }, { opacity: 0 });
+  // What only a close lens sees. A layer made visible would show through its hidden scene, so these leave with it.
+  for (const near of context.parts("near")) kit.score.window(near, cutAt, end);
+  // Grain is new on every frame: the sheet jumps a step each one.
+  const frames = Math.round((end - start) / kit.frame);
+  for (const grain of context.parts("grain")) kit.shot(grain, start, end, { xPercent: 0, yPercent: 0 }, { xPercent: -31, yPercent: 23 }, `steps(${frames})`);
+
+  // What the screen does meanwhile: a set logged every so often, each on a frame.
+  const onFrame = (share: number) => Math.round((start + (planned.end - start) * share) / kit.frame) * kit.frame;
+  const logs = Array.from({ length: Math.floor((1 - log.first) / log.every) + 1 }, (_, index) => onFrame(log.first + index * log.every));
+  playSession(context, logs.filter((at) => at < planned.end - kit.frame));
+
+  kit.sound("spotlight", start);
+  kit.sound("cut", cutAt, { gainDb: -6 });
+  for (const share of [0.02, 0.4, 0.74]) kit.score.key(start + (planned.end - start) * share);
+  kit.score.key(cutAt + kit.frame * 2);
+  kit.score.key(planned.end - kit.frame * 2);
+}
+
 function signoff(context: SceneMotion): void {
   const { planned, kit } = context;
   for (const logo of context.parts("logo")) kit.punch(logo, planned.start, { quiet: true });
@@ -282,7 +354,7 @@ function signoff(context: SceneMotion): void {
   kit.score.key(Math.min(after + kit.theme.motion.rise.duration + kit.frame, planned.end - kit.frame));
 }
 
-export const sceneMotions: Record<SceneType, (context: SceneMotion) => void> = { slam, phrase, statement, versus, product, screens, chips, figure, signoff };
+export const sceneMotions: Record<SceneType, (context: SceneMotion) => void> = { slam, phrase, statement, versus, product, screens, chips, figure, spotlight, signoff };
 
 export interface LayerMotion {
   kit: MotionKit;

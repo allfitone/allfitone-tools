@@ -13,21 +13,24 @@
  * - `screens`: several of those in one shot, each in front of the last.
  * - `chips`: rows of labels crossing the frame, one of them lit.
  * - `figure`: a number that counts up to its value.
+ * - `spotlight`: the phone alone in the dark, filmed by a camera.
  * - `signoff`: the brand, to close.
  */
 
 import { BrandLockup, BrandLogo } from "@allfitone-tools/brand-kit/brand.ts";
 import { FitBox, FitText } from "@allfitone-tools/brand-kit/fit.tsx";
-import { mockupCopy } from "@allfitone-tools/brand-kit/mockups/data.ts";
-import { FitnessIdCard, SpaceSessionMockup, StudioReviewMockup } from "@allfitone-tools/brand-kit/mockups/mockups.tsx";
-import type { ReactNode } from "react";
+import { mockupCopy, mockupShapes } from "@allfitone-tools/brand-kit/mockups/data.ts";
+import { FitnessIdCard, SpacePhone, StudioReviewMockup } from "@allfitone-tools/brand-kit/mockups/mockups.tsx";
+import { phoneScreens } from "@allfitone-tools/brand-kit/mockups/screens.ts";
+import type { CSSProperties, ReactNode } from "react";
 
 import { wordsOf } from "../recipe/plan.ts";
 import type { PlannedCaption, PlannedOverlay, PlannedScene } from "../recipe/plan.ts";
-import type { ChipsScene, FigureScene, Lang, PhraseScene, ProductScene, Screen, ScreensScene, SignoffScene, SlamScene, StatementScene, Tone, VersusScene } from "../recipe/types.ts";
+import type { ChipsScene, FigureScene, Lang, PhraseScene, ProductScene, Screen, ScreensScene, SignoffScene, SlamScene, SpotlightScene, StatementScene, Tone, VersusScene } from "../recipe/types.ts";
 import type { Format, Theme } from "../theme/theme.ts";
 import { dealChips } from "./chips.ts";
 import { odometer } from "./odometer.ts";
+import { standingWidth } from "./rig.ts";
 
 interface ViewProps<T> {
   planned: PlannedScene;
@@ -159,7 +162,10 @@ function Mockup({ screen, lang, stacked }: { screen: Screen; lang: Lang; stacked
   const copy = mockupCopy[lang];
   switch (screen.mockup) {
     case "space-session":
-      return <SpaceSessionMockup copy={copy} scroll />;
+    case "space-today":
+    case "space-history":
+    case "space-food":
+      return <SpacePhone screen={phoneScreens[screen.mockup]} audit />;
     case "studio-review":
       return <StudioReviewMockup copy={copy} person={screen.person ?? copy.person} />;
     case "fitness-id":
@@ -173,9 +179,10 @@ function Showcase({ screen, format, lang }: { screen: Screen; format: Format; la
   // than wide, the phone only on the vertical frame.
   const tall = format.height / format.width >= 1.6;
   const portrait = format.height / format.width >= 1.2;
-  const stacked = screen.mockup === "studio-review" || (screen.mockup === "fitness-id" && portrait) || tall;
+  const shape = mockupShapes[screen.mockup];
+  const stacked = shape === "panel" || (shape === "card" && portrait) || tall;
   // A whole phone on the vertical frame would be a thumbnail, so it runs off the bottom instead.
-  const bleed = screen.mockup === "space-session" && tall;
+  const bleed = shape === "phone" && tall;
 
   return (
     <div className="product" data-layout={stacked ? "stacked" : "split"}>
@@ -187,7 +194,7 @@ function Showcase({ screen, format, lang }: { screen: Screen; format: Format; la
           </p>
         )}
       </div>
-      <FitBox className="product-object" rotate={screen.mockup === "space-session" ? 2 : 0} mode={bleed ? "bleed" : "contain"} audit="mockup">
+      <FitBox className="product-object" rotate={shape === "phone" ? 2 : 0} mode={bleed ? "bleed" : "contain"} audit="mockup">
         <Mockup screen={screen} lang={lang} stacked={stacked} />
       </FitBox>
     </div>
@@ -311,6 +318,78 @@ function Figure({ planned, scene, lang, theme }: ViewProps<FigureScene>) {
   );
 }
 
+/** How many rings, one behind the other, make the phone's body. */
+const bodyRings = 14;
+
+/**
+ * The phone as an object in a dark room, and the lens that films it.
+ *
+ * The rig is the phone's place before the lens. It is laid out at the size of the closest
+ * shot and stands far back, because a layer seen in perspective is painted once at its laid
+ * out size: laid out small and brought close, its type would be enlarged pixels.
+ *
+ * The screen is drawn live where the kit can, so it acts while it is filmed (`live.ts`),
+ * and developed like film (`develop`): what the light does not reach is left in the dark
+ * first, and only then do the bright parts glow. Over the frame lie what belongs
+ * to the lens and not to the phone: the planes out of focus, the vignette and the grain.
+ */
+function Spotlight({ planned, scene, format, theme }: ViewProps<SpotlightScene>) {
+  const screen = phoneScreens[scene.mockup];
+  const { lens, layout, depth, glow, focus, grain } = theme.motion.spotlight;
+  const width = standingWidth(format) * layout;
+  const develop = `${planned.id}-develop`;
+  const rig = { "--spot-unit": `${(width / 100).toFixed(3)}px`, "--spot-develop": `url(#${develop})` } as CSSProperties;
+  const lensStyle = { "--spot-focus-angle": `${focus.angle}deg`, "--spot-focus-at": `${focus.at}%` } as CSSProperties;
+  const back = (ring: number) => ({ transform: `translateZ(${((-ring * width * depth) / bodyRings).toFixed(2)}px)` });
+  return (
+    <Shell planned={planned} tone="void">
+      <svg className="spot-defs" aria-hidden="true">
+        <filter id={develop} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feComponentTransfer in="SourceGraphic" result="graded">
+            <feFuncR type="gamma" amplitude="1.1" exponent="1.38" offset="0" />
+            <feFuncG type="gamma" amplitude="1.1" exponent="1.38" offset="0" />
+            <feFuncB type="gamma" amplitude="1.1" exponent="1.38" offset="0" />
+          </feComponentTransfer>
+          <feColorMatrix in="graded" type="matrix" values="1.9 0 0 0 -0.72  0 1.9 0 0 -0.72  0 0 1.9 0 -0.72  0 0 0 1 0" result="bright" />
+          <feGaussianBlur in="bright" stdDeviation={(width * glow.near).toFixed(2)} result="near" />
+          <feGaussianBlur in="bright" stdDeviation={(width * glow.far).toFixed(2)} result="far" />
+          <feComposite in="near" in2="far" operator="arithmetic" k1="0" k2=".55" k3=".5" k4="0" result="glow" />
+          <feBlend in="graded" in2="glow" mode="screen" />
+        </filter>
+      </svg>
+      <div className="spot-haze" />
+      <div className="scene-safe spot-stand" style={{ perspective: `${Math.round(format.width * lens)}px` }}>
+        <div className="spot-rig" data-part="rig" style={rig}>
+          <div className="spot-back" style={back(bodyRings)} />
+          {Array.from({ length: bodyRings }, (_, index) => (
+            <div key={index} className="spot-ring" style={back(bodyRings - index)} />
+          ))}
+          <SpacePhone screen={screen} watch={Math.ceil(planned.end - planned.start)}>
+            <div className="spot-light" data-part="light">
+              <div className="spot-shade" />
+            </div>
+            <div className="spot-light" data-part="light">
+              <div className="spot-sheen" />
+            </div>
+            <div className="spot-pixels" data-part="near" />
+            <div className="spot-glass" />
+          </SpacePhone>
+          <div className="spot-band" />
+        </div>
+      </div>
+      <div className="spot-lens" style={lensStyle}>
+        <div className="spot-floor" data-part="floor" data-reach="1" />
+        <div className="spot-floor" data-part="floor" data-reach="2" />
+        <div className="spot-soft" data-part="near" data-reach="1" />
+        <div className="spot-soft" data-part="near" data-reach="2" />
+        <div className="spot-soft" data-part="near" data-reach="3" />
+        <div className="spot-vignette" />
+        <div className="spot-grain" data-part="grain" style={{ opacity: grain }} />
+      </div>
+    </Shell>
+  );
+}
+
 function Signoff({ planned, scene }: ViewProps<SignoffScene>) {
   return (
     <Shell planned={planned} tone={scene.tone}>
@@ -350,6 +429,8 @@ export function SceneView(props: Omit<ViewProps<never>, "scene">) {
       return <Chips {...props} scene={scene} />;
     case "figure":
       return <Figure {...props} scene={scene} />;
+    case "spotlight":
+      return <Spotlight {...props} scene={scene} />;
     case "signoff":
       return <Signoff {...props} scene={scene} />;
   }
@@ -359,7 +440,7 @@ export function SceneView(props: Omit<ViewProps<never>, "scene">) {
 export function EnterEffect({ planned }: { planned: PlannedScene }) {
   if (planned.enter !== "flash" && planned.enter !== "wipe") return null;
   const scene = planned.scene;
-  const incoming = scene.type === "slam" ? (scene.tones ?? slamTones)[0] : scene.tone;
+  const incoming = scene.type === "slam" ? (scene.tones ?? slamTones)[0] : scene.type === "spotlight" ? "void" : scene.tone;
   // Cyan is the brand's flash, except onto a cyan scene, where it would not be seen.
   return <div className="fx" id={`fx-${planned.id}`} data-fx={planned.enter} data-ground={incoming === "signal" ? "chalk" : "signal"} />;
 }

@@ -11,7 +11,7 @@ import { Score } from "../motion/score.ts";
 import type { Plan, PlannedScene } from "../recipe/plan.ts";
 import { captionMotion, overlayMotion, sceneMotions } from "../scenes/motion.ts";
 import type { Frozen } from "../stage/input.ts";
-import type { Theme } from "../theme/theme.ts";
+import type { Format, Theme } from "../theme/theme.ts";
 
 function follows(previous: PlannedScene, next: PlannedScene): boolean {
   return Math.abs(previous.end - next.start) < 1e-6;
@@ -42,7 +42,7 @@ function enter(planned: PlannedScene, previous: PlannedScene | undefined, kit: M
   }
 }
 
-export function writeScore(plan: Plan, theme: Theme, { parts, scrolls, stacks }: Pick<Frozen, "parts" | "scrolls" | "stacks">): Score {
+export function writeScore(plan: Plan, theme: Theme, format: Format, { parts, scrolls, stacks }: Pick<Frozen, "parts" | "scrolls" | "stacks">): Score {
   const score = new Score();
   const kit = new MotionKit(score, theme);
   const partsOf = (id: string, name: string) => parts[id]?.[name] ?? [];
@@ -59,6 +59,7 @@ export function writeScore(plan: Plan, theme: Theme, { parts, scrolls, stacks }:
     sceneMotions[planned.scene.type]({
       planned,
       kit: sceneKit,
+      format,
       lang: plan.lang,
       parts: (name, item) => partsOf(item === undefined ? planned.id : `${planned.id}-i${item}`, name),
       scrolls,

@@ -145,8 +145,9 @@ A scene without `at` starts where the one before it ends.
 
 ### Scenes
 
-Scenes fill the frame. Each takes a `tone` (`void`, `chalk` or `signal`) and may set
-how it arrives with `enter`: `cut`, `flash`, `wipe` or `whip`.
+Scenes fill the frame. Each takes a `tone` (`void`, `chalk` or `signal`), except
+`spotlight`, which is always the dark, and may set how it arrives with `enter`: `cut`,
+`flash`, `wipe` or `whip`.
 
 | Scene | Shows | Fields |
 | --- | --- | --- |
@@ -158,6 +159,7 @@ how it arrives with `enter`: `cut`, `flash`, `wipe` or `whip`.
 | `screens` | Several mockups in one shot, each in front of the last | `screens` (each a `title`, `body`, `mockup`, `person`), `every` |
 | `chips` | Rows of short labels crossing the frame, one of them lit | `title`, `items`, `highlight`, `duration` |
 | `figure` | A number that counts up to its value | `value`, `from`, `unit`, `label`, `duration` |
+| `spotlight` | The phone alone in the dark, filmed in two shots | `mockup` (a phone screen), `duration` |
 | `signoff` | The logo, a closing line and the handle | `line`, `handle`, `duration` |
 
 ### Overlays
@@ -180,8 +182,9 @@ Three things the scenes do on their own:
   when the next one lands. The last word keeps it.
 - In `screens`, the mockup that leaves the stage stays behind the one that takes it:
   smaller, dim and out of focus, with one side showing.
-- A phone whose highlighted block falls outside the safe area scrolls its screen until
-  the block is inside. Where the whole phone fits, nothing scrolls.
+- A mockup that marks a `scroll` part and whose focus falls outside the safe area scrolls
+  until the focus is inside. The Allfit Space phone is a capture of the app and does not
+  scroll.
 
 ## What the engine checks
 
@@ -196,6 +199,21 @@ when something happens.
 `check` applies the brand's copy rules to everything a recipe publishes, and fails
 when a track has no licence file beside it.
 
+`spotlight` is the one scene that is filmed instead of built. The phone is an object in
+a dark room: it has a body, a band that catches the light, and a screen exposed the way
+a camera would expose it, so what the light leaves is black and what is bright glows. In
+the first shot the camera starts low over the phone lying back, comes up it and backs
+away until it stands whole, while the pool of light crosses the screen to what that
+screen is there to show and opens over it. The second shot cuts in close from one side,
+with the display's own pixels showing and everything off the plane of focus soft. It
+carries no copy: put a `statement` or a `signoff` after it.
+
+The session screen (`space-session`) is drawn live by the kit and acts while it is
+filmed: its clock runs, its live dot breathes, and the sets it has waiting are logged
+one by one, the last of them in the close shot, each counted by the scoreboard. It ends
+where the capture of that screen stands. The other screens are their captures, 720 px
+wide: still, and in the close shot as sharp as a capture allows.
+
 `render` prints the loudness of each exported file, measured on the file itself.
 
 ## The theme
@@ -207,7 +225,15 @@ when a track has no licence file beside it.
   `flash`, `wipe`, `roll`, `zoom`, `settle`, `dive`, `recede`, `scroll`, `drift`) with
   its size, duration and ease. The house rule is that motion behaves like a drum: it
   starts on its cue, is fastest at its first frame and settles. Nothing eases in or
-  fades up. The one exception is `drift`, the slow slide of a row of chips.
+  fades up. The exceptions never settle at all: `drift`, the slow slide of a row of
+  chips, and the camera of a `spotlight`, whose entry holds the lens (as a multiple of
+  the frame's width), how large the phone is laid out so the close shot stays sharp
+  (`layout`), its depth, where the cut falls, where each shot starts (`rise`, as a
+  multiple of the phone standing whole; `close`, whose `width` is the phone's in frame
+  widths, so every format reads the same lines of the screen and a taller one sees
+  further down it), how far the close shot pushes (`push`), where the light lies and
+  how far it opens, the glow, the plane of focus, the grain, and when the screen's
+  sets are logged (`log`: the first at a share of the scene, then one every so often).
 - **`captions`**: words and characters per caption, the pause that ends one, size and
   height in the frame. A face that reaches that height pushes the captions under it.
 - **`cut`**: the longest pause left in a take, the air kept around a cut, and the

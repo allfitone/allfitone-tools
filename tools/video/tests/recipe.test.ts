@@ -19,6 +19,21 @@ const toolRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const readJson = (file: string): unknown => JSON.parse(readFileSync(path.join(toolRoot, file), "utf8"));
 const fps = 30;
 
+test("the phone can be filmed alone: one of its screens, and nothing written on it", () => {
+  const filmed = (extra: Record<string, unknown> = {}) => parseRecipe({ lang: "es", formats: ["portrait"], scenes: [{ type: "spotlight", mockup: "space-session", duration: 14, ...extra }] });
+  assert.deepEqual(filmed().errors, []);
+  assert.deepEqual(filmed({ mockup: "space-food" }).errors, []);
+  // The panel and the card are not phones, and the dark is not a tone an author picks.
+  assert.match(filmed({ mockup: "studio-review" }).errors.join("\n"), /scenes\[0\]\.mockup: expected one of space-session/);
+  assert.match(filmed({ tone: "chalk" }).errors.join("\n"), /scenes\[0\]\.tone/);
+  const { recipe } = filmed();
+  assert.ok(recipe);
+  assert.deepEqual(publishedStrings(recipe), []);
+  const { plan, errors } = planVideo(recipe, { grid: noGrid, fps });
+  assert.deepEqual(errors, []);
+  assert.equal(plan?.duration, 14);
+});
+
 function motion(extra: Record<string, unknown> = {}) {
   return {
     lang: "es",
@@ -49,7 +64,9 @@ test("every video in the repository is valid, and the motion-graphics ones can b
     const { recipe, errors } = parseRecipe(readJson(`videos/${folder}/video.json`));
     assert.deepEqual(errors, [], folder);
     assert.ok(recipe);
-    assert.ok(publishedStrings(recipe).length > 0, folder);
+    // A video that is only the phone filmed has nothing written on it.
+    const written = recipe.scenes.some((scene) => scene.type !== "spotlight");
+    assert.equal(publishedStrings(recipe).length > 0, written, folder);
     // A video with footage or detected music is planned once the studio has its files.
     if (recipe.footage || !recipe.tempo) continue;
     const planned = planVideo(recipe, { grid: tempoGrid(recipe.tempo.bpm), fps });

@@ -12,8 +12,9 @@
 
 import type { Lang, Tone } from "@allfitone-tools/brand-kit/brand.ts";
 import type { MockupKind } from "@allfitone-tools/brand-kit/mockups/data.ts";
+import type { PhoneKind } from "@allfitone-tools/brand-kit/mockups/screens.ts";
 
-export type { Lang, Tone, MockupKind };
+export type { Lang, Tone, MockupKind, PhoneKind };
 
 export type FormatId = "vertical" | "portrait" | "square";
 export const formatIds: readonly FormatId[] = ["vertical", "portrait", "square"];
@@ -138,6 +139,18 @@ export interface FigureScene extends SceneBase {
   duration: Span;
 }
 
+/**
+ * The phone alone in the dark, filmed: the camera comes up it and backs away until it stands
+ * whole, while a pool of light crosses the screen, then cuts in close from one side. It has
+ * no copy and no tone of its own: the dark is the scene.
+ */
+export interface SpotlightScene extends SceneBase {
+  type: "spotlight";
+  /** One of the phone's screens. */
+  mockup: PhoneKind;
+  duration: Span;
+}
+
 export interface SignoffScene extends SceneBase {
   type: "signoff";
   tone: Tone;
@@ -146,9 +159,9 @@ export interface SignoffScene extends SceneBase {
   duration: Span;
 }
 
-export type Scene = SlamScene | PhraseScene | StatementScene | VersusScene | ProductScene | ScreensScene | ChipsScene | FigureScene | SignoffScene;
+export type Scene = SlamScene | PhraseScene | StatementScene | VersusScene | ProductScene | ScreensScene | ChipsScene | FigureScene | SpotlightScene | SignoffScene;
 export type SceneType = Scene["type"];
-export const sceneTypes: readonly SceneType[] = ["slam", "phrase", "statement", "versus", "product", "screens", "chips", "figure", "signoff"];
+export const sceneTypes: readonly SceneType[] = ["slam", "phrase", "statement", "versus", "product", "screens", "chips", "figure", "spotlight", "signoff"];
 
 /** A panel of text under the person's chin. */
 export interface CardOverlay {

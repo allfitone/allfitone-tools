@@ -10,6 +10,7 @@ import { langs, tones } from "@allfitone-tools/brand-kit/brand.ts";
 import { checkCopy } from "@allfitone-tools/brand-kit/copy-rules.ts";
 import type { CopyEntry } from "@allfitone-tools/brand-kit/copy-rules.ts";
 import { mockupKinds } from "@allfitone-tools/brand-kit/mockups/data.ts";
+import { phoneKinds } from "@allfitone-tools/brand-kit/mockups/screens.ts";
 
 import { Issues, isNumber, isObject, isText } from "./issues.ts";
 import type { Json } from "./issues.ts";
@@ -92,6 +93,7 @@ const sceneKeys = {
   versus: ["tone", "keep", "leave", "duration"],
   product: ["tone", ...screenKeys, "duration"],
   figure: ["tone", "value", "from", "unit", "label", "duration"],
+  spotlight: ["mockup", "duration"],
   signoff: ["tone", "line", "handle", "duration"],
 } as const;
 
@@ -227,6 +229,8 @@ function scene(issues: Issues, path: string, value: unknown): Scene | null {
         duration: span(issues, `${path}.duration`, value.duration),
       };
     }
+    case "spotlight":
+      return { type: "spotlight", ...base, mockup: issues.choice(`${path}.mockup`, value.mockup, phoneKinds, "space-session"), duration: span(issues, `${path}.duration`, value.duration) };
     case "signoff":
       return {
         type: "signoff",
@@ -369,6 +373,9 @@ export function publishedStrings(recipe: Recipe): CopyEntry[] {
         return add(entry.title?.join(" "), ...entry.items);
       case "figure":
         return add(entry.label, entry.unit);
+      // A capture of the app is the product itself, not copy written for the video.
+      case "spotlight":
+        return;
       case "signoff":
         return add(entry.line?.join(" "), entry.handle);
     }
