@@ -1,0 +1,122 @@
+/*
+ * The live session screen of Allfit Space (`session.tsx`).
+ *
+ * Every length is the app's own, in its points: `--pt` is one of them at the size the
+ * screen is drawn, so the screen is laid out for real at that size and stays sharp. `--cap`
+ * is a pixel of the capture, for the windows on it. Edges that the app draws as borders
+ * are shadows here with their room as padding: a border is snapped to whole pixels and
+ * would move what is inside.
+ */
+
+.session { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; }
+.session-page {
+  --pt: calc(100cqw / 402);
+  --cap: calc(100cqw / 720);
+  position: absolute; inset: 0; overflow: hidden; color: var(--afo-color-text-primary); font-family: var(--afo-font-family-body); text-align: left;
+  /* The app's ambient backdrop: three washes of the brand over the canvas. */
+  background:
+    radial-gradient(ellipse 88% 56% at 50% 98%, color-mix(in srgb, var(--afo-color-brand-primary) 5%, transparent), transparent),
+    radial-gradient(ellipse 66% 46% at 92% 26%, color-mix(in srgb, var(--afo-color-brand-turquoise-deep) 14%, transparent), transparent),
+    radial-gradient(ellipse 78% 52% at 20% 8%, color-mix(in srgb, var(--afo-color-brand-turquoise) 12%, transparent), transparent),
+    var(--afo-color-background-canvas);
+}
+.session-page, .session-page * { box-sizing: border-box; }
+.session-page p { margin: 0; }
+.session-page svg { display: block; flex: none; width: calc(var(--pt) * var(--s)); height: calc(var(--pt) * var(--s)); }
+
+/* The app's type roles and sizes. */
+.session-control { font-weight: var(--afo-font-weight-extrabold); line-height: var(--afo-line-height-compact); }
+.session-eyebrow { font-weight: var(--afo-font-weight-extrabold); letter-spacing: var(--afo-letter-spacing-eyebrow); line-height: var(--afo-line-height-compact); white-space: nowrap; }
+.session-body-text { font-weight: var(--afo-font-weight-regular); line-height: var(--afo-line-height-body); }
+.session-data { font-family: var(--afo-font-family-display); font-weight: var(--afo-font-weight-semibold); font-variant-numeric: tabular-nums; line-height: var(--afo-line-height-tight); }
+.session-page [data-size="xs"] { font-size: calc(var(--pt) * 12); }
+.session-page [data-size="sm"] { font-size: calc(var(--pt) * 14); }
+.session-page [data-size="md"] { font-size: calc(var(--pt) * 16); }
+.session-page [data-size="lg"] { font-size: calc(var(--pt) * 18); }
+.session-page [data-size="xl"] { font-size: calc(var(--pt) * 20); }
+.session-page [data-size="3xl"] { font-size: calc(var(--pt) * 30); }
+.session-muted { color: var(--afo-color-text-muted); }
+
+/* What the device draws, seen through a window on the capture, where the capture has it. */
+.session-crop { position: absolute; left: calc(var(--cap) * var(--x)); top: calc(var(--cap) * var(--y)); width: calc(var(--cap) * var(--w)); height: calc(var(--cap) * var(--h)); background: var(--session-capture) calc(var(--cap) * var(--x) * -1) calc(var(--cap) * var(--y) * -1) / 100cqw auto no-repeat; }
+.session-island { position: absolute; left: calc(var(--pt) * 138.5); top: calc(var(--pt) * 14.4); width: calc(var(--pt) * 125); height: calc(var(--pt) * 36); border-radius: calc(var(--pt) * 18); background: black; }
+
+.session-content { position: absolute; inset: calc(var(--pt) * 82) calc(var(--pt) * 24) calc(var(--pt) * 34); display: flex; flex-direction: column; }
+
+/* Header */
+.session-header { display: flex; flex: none; align-items: center; gap: calc(var(--pt) * 10); }
+.session-round { display: flex; flex: none; width: calc(var(--pt) * 44); height: calc(var(--pt) * 44); align-items: center; justify-content: center; border-radius: 50%; background: var(--afo-color-background-surface); box-shadow: inset 0 0 0 calc(var(--pt) * 1) var(--afo-color-border-subtle); }
+.session-heading { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: calc(var(--pt) * 1); white-space: nowrap; }
+/* The design system's accent gradient, at the angle and reach the app gives it on this button. */
+.session-finish { display: flex; flex: none; width: calc(var(--pt) * 120); height: calc(var(--pt) * 44); align-items: center; justify-content: center; border-radius: calc(var(--pt) * 22); background: linear-gradient(110.1deg, #6FF3FD 14.6%, #3ED4DF 53.5%, #23AEB9 85.4%); color: var(--afo-color-action-on-primary); }
+
+/* Scoreboard */
+.session-board { display: flex; flex: none; flex-direction: column; gap: calc(var(--pt) * 12); margin-top: calc(var(--pt) * 14); }
+.session-board-row { display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--pt) * 16); padding-inline: calc(var(--pt) * 4); }
+.session-board-clock { display: flex; flex-direction: column; gap: calc(var(--pt) * 2); }
+.session-board-live { display: flex; align-items: center; gap: calc(var(--pt) * 7); }
+.session-board-dot { position: relative; width: calc(var(--pt) * 7); height: calc(var(--pt) * 7); border-radius: 50%; background: var(--afo-color-icon-accent); }
+.session-board-halo { position: absolute; inset: 0; border-radius: 50%; background: var(--afo-color-icon-accent); opacity: 0; }
+.session-board-side { display: flex; align-items: flex-end; gap: calc(var(--pt) * 22); padding-bottom: calc(var(--pt) * 4); }
+.session-board-figure { display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--pt) * 4); }
+.session-board-amount { display: flex; align-items: baseline; gap: calc(var(--pt) * 3); }
+.session-board-track { overflow: hidden; height: calc(var(--pt) * 4); border-radius: calc(var(--pt) * 2); background: var(--afo-color-background-surface-subtle); }
+/* Alone, the fill is as wide as the session is far; watched, it is whole and a tool scales it, as the app does. */
+.session-board-fill { display: block; width: 100%; height: 100%; border-radius: calc(var(--pt) * 2); background: var(--afo-color-icon-secondary); transform-origin: 0 50%; }
+/* Values that take each other's place stand in one cell. Until a tool plays them, the first shows. */
+.session-stack { display: inline-grid; justify-items: end; }
+.session-stack > * { grid-area: 1 / 1; }
+.session-stack[data-turn="step"] { justify-items: start; }
+.session-stack[data-turn="step"] > :not(:first-child) { visibility: hidden; }
+.session-stack[data-turn="roll"] > :not(:first-child) { opacity: 0; }
+
+/* Exercises */
+.session-list { display: flex; overflow: hidden; min-height: 0; flex: 1; flex-direction: column; gap: calc(var(--pt) * 12); padding-top: calc(var(--pt) * 16.5); }
+.session-card { flex: none; padding: calc(var(--pt) * 7) calc(var(--pt) * 9); border-radius: calc(var(--pt) * 18); background: var(--afo-color-background-surface); box-shadow: inset 0 0 0 calc(var(--pt) * 1) rgb(from var(--afo-color-border-subtle) r g b / .07); }
+.session-card[data-open] { padding-bottom: calc(var(--pt) * 17); box-shadow: 0 calc(var(--pt) * 8) calc(var(--pt) * 28) color-mix(in srgb, black 35%, transparent); }
+.session-card-head { display: flex; height: calc(var(--pt) * 44); align-items: center; gap: calc(var(--pt) * 12); }
+.session-card-picture { position: relative; flex: none; width: calc(var(--pt) * 40); height: calc(var(--pt) * 40); border-radius: calc(var(--pt) * 10); background: var(--session-capture) calc(var(--cap) * var(--x) * -1) calc(var(--cap) * var(--y) * -1) / 100cqw auto no-repeat; }
+.session-card-play { position: absolute; right: calc(var(--pt) * -4); bottom: calc(var(--pt) * -4); display: flex; width: calc(var(--pt) * 20); height: calc(var(--pt) * 20); align-items: center; justify-content: center; border-radius: 50%; background: var(--afo-color-background-canvas); color: var(--afo-color-icon-accent); }
+.session-card-toggle { display: flex; min-width: 0; height: calc(var(--pt) * 44); flex: 1; align-items: center; gap: calc(var(--pt) * 12); }
+.session-card-title { min-width: 0; flex: 1; white-space: nowrap; }
+.session-card-summary { color: var(--afo-color-text-muted); }
+.session-card-toggle > svg { color: var(--afo-color-icon-secondary); }
+/* Open, the summary keeps its room and the chevron points up. */
+.session-card[data-open] .session-card-summary { opacity: 0; }
+.session-card[data-open] .session-card-toggle > svg { transform: rotate(180deg); }
+.session-card-more { display: flex; flex: none; width: calc(var(--pt) * 36); height: calc(var(--pt) * 36); align-items: center; justify-content: center; color: var(--afo-color-icon-secondary); }
+.session-card-drawer { display: flex; flex-direction: column; gap: calc(var(--pt) * 10); padding-top: calc(var(--pt) * 6); }
+.session-rest { display: flex; height: calc(var(--pt) * 30); align-items: center; align-self: flex-start; gap: calc(var(--pt) * 6); margin-left: calc(var(--pt) * 4); padding-inline: calc(var(--pt) * 12); border-radius: calc(var(--pt) * 15); background: var(--afo-color-background-surface-subtle); white-space: nowrap; }
+.session-rest > svg { color: var(--afo-color-icon-secondary); }
+
+/* Sets */
+.session-columns, .session-set { display: flex; align-items: center; gap: calc(var(--pt) * 6); padding-inline: calc(var(--pt) * 4); }
+.session-col-set { width: calc(var(--pt) * 46); flex: none; text-align: center; }
+.session-col-previous { width: calc(var(--pt) * 88); flex: none; white-space: nowrap; }
+.session-col-input { min-width: 0; flex: 1; text-align: center; }
+.session-col-effort { width: calc(var(--pt) * 38); flex: none; text-align: center; }
+.session-col-tick { width: calc(var(--pt) * 34); height: calc(var(--pt) * 34); flex: none; }
+.session-set { position: relative; padding-block: calc(var(--pt) * 4); border-radius: calc(var(--pt) * 12); background: var(--afo-color-background-surface); }
+.session-set > .session-col-previous { color: var(--afo-color-text-secondary); }
+.session-set-tint { position: absolute; inset: 0; border-radius: inherit; background: var(--afo-color-accent-tonal); }
+.session-set-kind { display: flex; height: calc(var(--pt) * 34); align-items: center; justify-content: center; gap: calc(var(--pt) * 3); border-radius: calc(var(--pt) * 10); background: var(--afo-color-background-canvas); }
+.session-set-kind > svg { color: var(--afo-color-icon-secondary); }
+/* A cell is its ground with its value over it: the app dims one and takes the other away. */
+.session-set-field, .session-set-effort, .session-set-tick { display: grid; height: calc(var(--pt) * 34); place-items: center; }
+:is(.session-set-field, .session-set-effort, .session-set-tick) > * { grid-area: 1 / 1; }
+.session-set-ground { width: 100%; height: 100%; border-radius: calc(var(--pt) * 10); background: var(--afo-color-background-canvas); }
+/* The app leaves these two to the system's face; the body face at a weight between stands in for it. */
+.session-set-field > b { font-size: calc(var(--pt) * 16); font-weight: 450; }
+.session-tick-off, .session-tick-on, .session-tick-ring { width: 100%; height: 100%; border-radius: calc(var(--pt) * 10); }
+.session-tick-off { border: calc(var(--pt) * 1) solid var(--afo-color-border-default); background: var(--afo-color-background-canvas); }
+.session-tick-on { display: flex; align-items: center; justify-content: center; border: calc(var(--pt) * 1.5) solid var(--afo-color-border-accent); background: var(--afo-color-accent-tonal); color: var(--afo-color-icon-accent); }
+.session-tick-ring { border: calc(var(--pt) * 1.5) solid var(--afo-color-border-accent); opacity: 0; }
+/* A set as the app draws it once logged, and before. */
+.session-set[data-state="done"] :is(.session-set-kind, .session-set-field > b, .session-set-effort > b) { opacity: .5; }
+.session-set[data-state="done"] :is(.session-set-ground, .session-tick-off) { opacity: 0; }
+.session-set[data-state="waiting"] :is(.session-set-tint, .session-tick-on) { opacity: 0; }
+
+.session-add { position: relative; display: flex; height: calc(var(--pt) * 42); align-items: center; justify-content: center; gap: calc(var(--pt) * 6); margin-top: calc(var(--pt) * 2); color: var(--afo-color-text-accent); }
+/* Dashes of three points, which a dashed border does not promise. */
+.session-page .session-add-edge { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--afo-color-border-default); stroke-width: calc(var(--pt) * 1); stroke-dasharray: calc(var(--pt) * 3); }
+.session-add-edge > rect { x: calc(var(--pt) * .5); y: calc(var(--pt) * .5); width: calc(100% - var(--pt)); height: calc(100% - var(--pt)); rx: calc(var(--pt) * 11.5); }

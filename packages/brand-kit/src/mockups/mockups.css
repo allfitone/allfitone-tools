@@ -1,12 +1,14 @@
 /*
  * Product mockups: the Allfit Space phone, the Allfit Studio review panel and the Fitness ID card.
  *
- * Copied on purpose from the landing's `globals.css`, without its breakpoints: a piece is a
+ * Copied on purpose from the landings' styles, without their breakpoints: a piece is a
  * fixed canvas, so each object has one layout at one natural width and the template scales
  * it whole. The mockups are always dark, whatever tone they sit on.
  */
 
-.phone-shell,
+@import "./session.css";
+
+.phone,
 .studio-shell,
 .fid-card { --mock-type-label: .6875rem; flex: none; color: var(--afo-color-neutral-white); font-family: var(--afo-font-family-body); }
 
@@ -14,19 +16,13 @@
 .mock-label { font-size: var(--mock-type-label); font-weight: var(--afo-font-weight-extrabold); letter-spacing: .06em; line-height: 1.3; text-transform: uppercase; }
 .mock-body { font-size: .6875rem; line-height: 1.45; }
 
-/* Allfit Space phone. Exercises are hairline rows; sets are short marks, filled once logged. */
-.phone-shell { width: 300px; border: 7px solid var(--afo-color-ink-void); border-radius: var(--afo-radius-device); background: var(--afo-color-ink-void); padding: 7px; }
-.phone-screen { overflow: hidden; border-radius: var(--afo-radius-4xl); background: var(--afo-color-ink-panel); padding: var(--afo-space-5); }
-.phone-island { width: 78px; height: 15px; margin-inline: auto; border-radius: var(--afo-radius-pill); background: var(--afo-color-neutral-black); }
-/* A screen whose contents can travel: the window reaches the screen's edges and starts under the island. */
-.phone-view { overflow: hidden; margin: var(--afo-space-3) calc(var(--afo-space-5) * -1) calc(var(--afo-space-5) * -1); padding: 0 var(--afo-space-5) var(--afo-space-5); }
-.phone-view > .phone-scroll > :first-child { margin-top: var(--afo-space-3); }
-.space-exercises { margin-top: var(--afo-space-5); border-top: 1px solid color-mix(in srgb, var(--afo-color-neutral-white) 12%, transparent); }
-.space-exercise { display: flex; align-items: center; justify-content: space-between; gap: var(--afo-space-3); border-bottom: 1px solid color-mix(in srgb, var(--afo-color-neutral-white) 12%, transparent); padding-block: 11px; }
-.space-exercise[data-state='done'] { color: color-mix(in srgb, var(--afo-color-neutral-white) 56%, transparent); }
-.space-set-marks { display: flex; flex: none; gap: 4px; }
-.space-set-mark { width: 14px; height: 5px; border-radius: var(--afo-radius-pill); background: color-mix(in srgb, var(--afo-color-neutral-white) 18%, transparent); }
-.space-set-mark-done { background: var(--afo-color-brand-primary); }
+/* Allfit Space phone: the Space landing's frame round a capture of the app. The capture
+   keeps its own shape and is centred, so a box given in its pixels lands on them. */
+.phone { position: relative; width: 300px; aspect-ratio: 1206 / 2622; padding: 3.2%; border: 1.5px solid color-mix(in srgb, var(--afo-color-brand-primary) 34%, transparent); border-radius: 15% / 7%; background: var(--afo-color-ink-void); box-shadow: 0 40px 90px -20px color-mix(in srgb, var(--afo-color-ink-void) 55%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--afo-color-neutral-white) 6%, transparent); }
+.phone-screen { display: flex; overflow: hidden; width: 100%; height: 100%; justify-content: center; border-radius: 12.5% / 5.8%; background: var(--afo-color-ink-panel); }
+.phone-capture { position: relative; flex: none; height: 100%; aspect-ratio: 720 / 1566; }
+.phone-capture img { display: block; width: 100%; height: 100%; }
+.phone-part { position: absolute; }
 
 /* Allfit Studio review panel. Void inside, so it reads as a screen on any ground. */
 .studio-shell { --mock-type-label: .75rem; width: 860px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--afo-color-brand-light) 18%, transparent); border-radius: var(--afo-radius-panel); background: var(--afo-color-ink-void); }

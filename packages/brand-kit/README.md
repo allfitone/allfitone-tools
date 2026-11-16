@@ -8,7 +8,7 @@ What the tools in this repository share, so a brand change is made in one place.
 | `styles/bridge.css` | Tailwind, reading the design system tokens |
 | `styles/tones.css` | The grounds a canvas can sit on: `void`, `chalk`, `signal` |
 | `brand.ts` | The brand marks, re-exported from the design system |
-| `mockups/` | The Allfit Space phone, the Allfit Studio review panel and the Fitness ID card |
+| `mockups/` | The Allfit Space phone (the Space landing's frame round real captures of the app, in `mockups/captures/`; its session screen can also be drawn live, `session.tsx`, for a tool that makes it act), the Allfit Studio review panel and the Fitness ID card |
 | `copy-rules.ts` | The brand's copy rules that a pattern can hold |
 | `audit.ts` | Checks that nothing an author wrote leaves the safe area, is cut off or overlaps |
 
