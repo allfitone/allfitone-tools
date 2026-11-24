@@ -7,6 +7,8 @@
  * finished markup and styles away as static HTML; the page itself is never rendered to video.
  */
 
+import type { Meal } from "@allfitone-tools/brand-kit/mockups/meal.ts";
+
 import type { Plan } from "../recipe/plan.ts";
 import type { Format, Theme } from "../theme/theme.ts";
 
@@ -16,6 +18,8 @@ export interface StageInput {
   theme: Theme;
   /** The hardest push in on the footage, for placing the face's keep-out area. */
   maxZoom: number;
+  /** The meals the scenes film, by name. A plan holds no pictures, so they travel beside it. */
+  meals: Record<string, Meal>;
 }
 
 export const layerNames = ["behind", "front", "scenes", "fx"] as const;
@@ -28,8 +32,9 @@ export interface Frozen {
   /** Selectors of every named part, by the id of the scene, overlay or caption that owns it. */
   parts: Record<string, Record<string, string[]>>;
   /**
-   * For each screen whose contents must travel to show their focus inside the safe area:
-   * how far, as a percentage of the contents' own height. Negative is up.
+   * For each screen whose contents must travel to show their focus inside the safe area,
+   * and each list longer than the card that holds it: how far, as a percentage of the
+   * contents' own height. Negative is up.
    */
   scrolls: Record<string, number>;
   /**

@@ -40,14 +40,15 @@ export function musicGrid(beatTimes: number[], bpm: number, start: number): Grid
 
 export class ClockError extends Error {}
 
-/** Second of beat `n`. Past the detected beats, and between them, the tempo carries on. */
+/** Second of beat `n`. Before the first detected beat and past the last, the tempo carries on. */
 export function beatTime(grid: Grid, n: number): number {
   if (grid.bpm === null) throw new ClockError("is timed in beats, but the video has neither music with detected beats nor a tempo");
   const period = 60 / grid.bpm;
   if (grid.beats.length === 0) return n * period;
   const whole = Math.floor(n);
   const last = grid.beats.length - 1;
-  const at = (index: number) => grid.beats[Math.min(index, last)]! + Math.max(0, index - last) * period;
+  // A video joins its track a hair ahead of a beat, so its first frame is a little before beat 0.
+  const at = (index: number) => (index < 0 ? grid.beats[0]! + index * period : grid.beats[Math.min(index, last)]! + Math.max(0, index - last) * period);
   return at(whole) + (n - whole) * (at(whole + 1) - at(whole));
 }
 
@@ -56,6 +57,7 @@ export function beatAt(grid: Grid, seconds: number): number {
   if (grid.bpm === null) throw new ClockError("is timed in beats, but the video has neither music with detected beats nor a tempo");
   const period = 60 / grid.bpm;
   if (grid.beats.length === 0) return seconds / period;
+  if (seconds < grid.beats[0]!) return (seconds - grid.beats[0]!) / period;
   let index = 0;
   while (index < grid.beats.length - 1 && grid.beats[index + 1]! <= seconds) index += 1;
   const here = grid.beats[index]!;

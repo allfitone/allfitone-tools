@@ -10,6 +10,7 @@
 
 import { ClockError, beatAt, beatTime, resolveMoment, resolveSpan, snap } from "./clock.ts";
 import type { Clock, Grid, Word } from "./clock.ts";
+import { sessionMomentNames } from "./types.ts";
 import type { Box, Enter, Lang, Lines, Overlay, Recipe, Scene, Span } from "./types.ts";
 
 /** A caption as the captions pass writes it: a run of transcript words shown together. */
@@ -31,7 +32,7 @@ export interface PlannedScene {
   enter: Enter;
   /** The beats that fall inside the scene, the first being its start. */
   ticks: number[];
-  /** When each arrival of a run lands: the hits of a slam, the words of a phrase, the screens of a deck. */
+  /** When each arrival of a run lands: the hits of a slam, the words of a phrase, the screens of a deck, the moments a recipe gave a filmed session. */
   marks: number[];
 }
 
@@ -162,6 +163,14 @@ export function planVideo(recipe: Recipe, inputs: PlanInputs): PlannedVideo {
     }
     const end = snap(start + length, fps);
     if (end - start < 2 / fps) errors.push(`${path}: lasts less than two frames`);
+    if (scene.type === "spotlight" && scene.moments) {
+      // A filmed session whose recipe places its moments: each on a frame, one after the other inside the scene.
+      const { moments } = scene;
+      for (const name of sessionMomentNames) marks.push(snap(attempt(`${path}.moments.${name}`, () => resolveMoment(moments[name], clock), start), fps));
+      const inOrder = [start, ...marks, end].every((at, index, all) => index === 0 || at > (all[index - 1] ?? at) + 1e-6);
+      const found = sessionMomentNames.map((name, index) => `${name} ${(marks[index] ?? 0).toFixed(2)} s`).join(", ");
+      if (!inOrder) errors.push(`${path}.moments: have to follow one another inside the scene (${start.toFixed(2)} s to ${end.toFixed(2)} s), and are ${found}`);
+    }
     if (start < cursor - 1e-6) errors.push(`${path}: starts at ${start.toFixed(2)} s, before the scene before it ends (${cursor.toFixed(2)} s)`);
     if (!recipe.footage && start > cursor + 1e-6) errors.push(`${path}: leaves nothing on screen from ${cursor.toFixed(2)} s to ${start.toFixed(2)} s; a video without footage needs its scenes back to back`);
     scenes.push({ id: `s${index + 1}`, scene, start, end, enter: scene.enter ?? "cut", ticks: attempt(path, () => ticksOf(grid, start, end, fps), [start]), marks });

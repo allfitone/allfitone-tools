@@ -53,6 +53,8 @@ export class Score {
     }
     const missing = Object.keys(to).filter((property) => !(property in from));
     if (missing.length > 0) throw new Error(`tween on ${target} gives no starting ${missing.join(", ")}`);
+    // The timeline does not move a turning point: it takes the last one at the tween's first frame, and the target jumps.
+    if (from.transformOrigin !== to.transformOrigin) throw new Error(`tween on ${target} moves its transformOrigin, which a timeline cannot: turn a parent about its own middle and move the target inside it`);
     this.tweens.push({ target, at, duration, from, to, ease });
   }
 

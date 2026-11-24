@@ -96,9 +96,12 @@ export async function beatsOf(studio: Studio, track: string): Promise<Beats> {
 
 /**
  * The second of the track the video starts on: the first beat at or after the recipe's
- * `start`. A video is laid out from its first frame, so that frame has to be a beat.
+ * `start`. A video is laid out from its first frame, so that frame has to be a beat. An
+ * untouched track is the exception: it is joined at its first sample, and the beats fall
+ * where they fall.
  */
 export async function musicStart(studio: Studio, music: Music): Promise<number> {
+  if (music.untouched) return 0;
   const wanted = music.start ?? 0;
   let beatTimes: number[];
   try {

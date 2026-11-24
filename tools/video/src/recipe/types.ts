@@ -142,12 +142,69 @@ export interface FigureScene extends SceneBase {
 /**
  * The phone alone in the dark, filmed: the camera comes up it and backs away until it stands
  * whole, while a pool of light crosses the screen, then cuts in close from one side. It has
- * no copy and no tone of its own: the dark is the scene.
+ * no copy and no tone of its own: the dark is the scene. It films one thing: a screen of
+ * the phone (`mockup`), or the phone taking a meal from a photo (`meal`).
  */
-export interface SpotlightScene extends SceneBase {
+export type SpotlightScene = SpotlightBase & (SpotlightScreen | SpotlightMeal);
+
+interface SpotlightBase extends SceneBase {
   type: "spotlight";
+  duration: Span;
+}
+
+interface SpotlightScreen {
   /** One of the phone's screens. */
   mockup: PhoneKind;
+  /** When a filmed session's moments fall, for a recipe that places them on its track itself. Left out, the theme places them. */
+  moments?: SessionMoments;
+  meal?: undefined;
+}
+
+/** The moments of a filmed session, in the order they come: a set is logged, the film cuts to its rest, the rest is over, the film cuts to the tally, the next set is logged. */
+export const sessionMomentNames = ["log", "cut", "rested", "read", "next"] as const;
+export type SessionMoments = Record<(typeof sessionMomentNames)[number], Moment>;
+
+interface SpotlightMeal {
+  /** A picture in the studio's `assets`, named without its extension, with the recogniser's answer for it beside it. */
+  meal: string;
+  /** The hour on the phone as it films the meal, «HH:MM» of twenty-four. The header names the meal the app suggests then. */
+  hour?: string;
+  mockup?: undefined;
+  moments?: undefined;
+}
+
+/** What a macro films. Each names a screen and the one thing it does: a set of the session being logged, a meal taken from a photo, the week's volume adding up on «Progreso», or the mark filling as the app opens. */
+export const macroSubjects = ["set", "meal", "progress", "opening"] as const;
+export type MacroSubject = (typeof macroSubjects)[number];
+
+/**
+ * One screen filmed from very close in the dark: the lens almost on the glass and at a
+ * slant, a band of the screen in focus and the rest soft, drifting while the screen does
+ * one thing. Like the spotlight it has no copy and no tone: the dark is the scene. Only
+ * the meal takes a picture from the studio's `assets`, and the hour it is taken at.
+ */
+export type MacroScene = MacroBase & ({ subject: Exclude<MacroSubject, "meal">; meal?: undefined; hour?: undefined } | { subject: "meal"; meal: string; hour?: string });
+
+interface MacroBase extends SceneBase {
+  type: "macro";
+  duration: Span;
+}
+
+/** What one phone of a pair shows: a screen of the app, or a meal it takes from a photo, at an hour if one is given. */
+export type PhoneShow = { mockup: PhoneKind; meal?: undefined } | { meal: string; hour?: string; mockup?: undefined };
+
+/**
+ * Two phones side by side under a headline, each with its screen at work. It is the one
+ * calm scene, a still piece come alive: its copy and its phones come up as they fade in,
+ * and the phones then hover, one rising as the other comes down, for as long as it lasts.
+ */
+export interface PairScene extends SceneBase {
+  type: "pair";
+  tone: Tone;
+  title: Lines;
+  body?: string;
+  /** The left phone, then the right one. Each acts in its turn. */
+  phones: [PhoneShow, PhoneShow];
   duration: Span;
 }
 
@@ -159,9 +216,9 @@ export interface SignoffScene extends SceneBase {
   duration: Span;
 }
 
-export type Scene = SlamScene | PhraseScene | StatementScene | VersusScene | ProductScene | ScreensScene | ChipsScene | FigureScene | SpotlightScene | SignoffScene;
+export type Scene = SlamScene | PhraseScene | StatementScene | VersusScene | ProductScene | ScreensScene | ChipsScene | FigureScene | SpotlightScene | MacroScene | PairScene | SignoffScene;
 export type SceneType = Scene["type"];
-export const sceneTypes: readonly SceneType[] = ["slam", "phrase", "statement", "versus", "product", "screens", "chips", "figure", "spotlight", "signoff"];
+export const sceneTypes: readonly SceneType[] = ["slam", "phrase", "statement", "versus", "product", "screens", "chips", "figure", "spotlight", "macro", "pair", "signoff"];
 
 /** A panel of text under the person's chin. */
 export interface CardOverlay {
@@ -242,6 +299,11 @@ export interface Music {
   file: string;
   /** Second of the track to start from; the video starts on the first beat at or after it. Defaults to 0. */
   start?: number;
+  /**
+   * The track is the video's sound as it was delivered: from its first sample to its last,
+   * at its own level, with no fade, no effects over it and no master.
+   */
+  untouched?: boolean;
 }
 
 export interface Recipe {

@@ -16,6 +16,7 @@ import type { AuditFinding } from "../compose/freeze.ts";
 import { writeProject } from "../compose/project.ts";
 import { keyMoments, writeScore } from "../compose/score.ts";
 import type { Cue } from "../motion/score.ts";
+import { mealStamps, mealsOf } from "../meals.ts";
 import { repoRoot, themeFile, toolRoot } from "../paths.ts";
 import type { Plan } from "../recipe/plan.ts";
 import type { FormatId } from "../recipe/types.ts";
@@ -73,6 +74,9 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
   const formats = only ?? recipe.formats;
   const maxZoom = Math.max(1, ...plan.overlays.map(({ overlay }) => (overlay.type === "punch" ? (overlay.scale ?? theme.motion.zoom.scale) : 1)));
 
+  // Read before the stage opens: a meal without its answer stops the build here.
+  const meals = await mealsOf(video);
+
   await mkdir(folders.pass("build"), { recursive: true });
   const stage = await openStage();
   const problems: string[] = [];
@@ -84,7 +88,7 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
   try {
     for (const id of formats) {
       const format = formatOf(theme, id);
-      const frozen = await stage.freeze({ plan, format, theme, maxZoom });
+      const frozen = await stage.freeze({ plan, format, theme, maxZoom, meals });
       const styles = cleanCss(frozen.css, { serverUrl: stage.serverUrl, roots: [toolRoot, repoRoot] });
       const score = writeScore(plan, theme, format, frozen);
       // One mix serves every format, so they must agree on when things happen.
@@ -126,8 +130,8 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
   return { plan, cues, keys, projects };
 }
 
-/** Everything a build is made from: the recipe, the theme, the plate and the captions. */
+/** Everything a build is made from: the recipe, the theme, the plate, the captions and the meals. */
 export async function buildInputs(video: Video): Promise<string> {
   const plate = plateFiles(video);
-  return digest(video.recipe, video.theme, await fileStamp(themeFile), plate ? [await fileStamp(plate.video), await fileStamp(plate.captions)] : null);
+  return digest(video.recipe, video.theme, await fileStamp(themeFile), plate ? [await fileStamp(plate.video), await fileStamp(plate.captions)] : null, await mealStamps(video));
 }

@@ -32,6 +32,18 @@ test("the phone can be filmed alone: one of its screens, and nothing written on 
   const { plan, errors } = planVideo(recipe, { grid: noGrid, fps });
   assert.deepEqual(errors, []);
   assert.equal(plan?.duration, 14);
+
+  // A recipe may place a session's moments on its track: all five, in order, inside the scene.
+  const moments = { log: 4, cut: 6, rested: 8, read: 9, next: 10 };
+  const placed = filmed({ moments }).recipe;
+  assert.ok(placed);
+  assert.deepEqual(planVideo(placed, { grid: noGrid, fps }).plan?.scenes[0]?.marks, [4, 6, 8, 9, 10]);
+  assert.match(filmed({ moments: { log: 4, cut: 6 } }).errors.join("\n"), /scenes\[0\]\.moments\.rested: expected seconds/);
+  assert.match(filmed({ moments: { ...moments, shoot: 2 } }).errors.join("\n"), /scenes\[0\]\.moments/);
+  assert.match(filmed({ mockup: "space-food", moments }).errors.join("\n"), /scenes\[0\]\.moments: only a filmed session has moments to place/);
+  const late = filmed({ moments: { ...moments, rested: 9.5 } }).recipe;
+  assert.ok(late);
+  assert.match(planVideo(late, { grid: noGrid, fps }).errors.join("\n"), /scenes\[0\]\.moments: have to follow one another inside the scene/);
 });
 
 function motion(extra: Record<string, unknown> = {}) {
@@ -64,8 +76,8 @@ test("every video in the repository is valid, and the motion-graphics ones can b
     const { recipe, errors } = parseRecipe(readJson(`videos/${folder}/video.json`));
     assert.deepEqual(errors, [], folder);
     assert.ok(recipe);
-    // A video that is only the phone filmed has nothing written on it.
-    const written = recipe.scenes.some((scene) => scene.type !== "spotlight");
+    // A video that is only the phone filmed, whole or from close, has nothing written on it.
+    const written = recipe.scenes.some((scene) => scene.type !== "spotlight" && scene.type !== "macro");
     assert.equal(publishedStrings(recipe).length > 0, written, folder);
     // A video with footage or detected music is planned once the studio has its files.
     if (recipe.footage || !recipe.tempo) continue;
@@ -169,6 +181,34 @@ test("detected beats carry the clock, and the tempo carries on past the last one
   // Four beats from beat 1 land on beat 5, on a whole frame.
   const span = resolveSpan({ beats: 4 }, 0.5, { grid, fps, words: [] });
   assert.equal(span, snap(2.52 - 0.5, fps));
+});
+
+test("a video that joins its track a hair ahead of a beat still starts on its first beat", () => {
+  // The track is joined 10 ms before a beat, so the drum's attack is whole.
+  const grid = musicGrid([10.01, 10.51, 11.01, 11.51], 120, 10);
+  assert.ok(Math.abs(grid.beats[0]! - 0.01) < 1e-9);
+  assert.ok(Math.abs(beatTime(grid, beatAt(grid, 0))) < 1e-9);
+  assert.ok(Math.abs(beatTime(grid, -1) - (0.01 - 0.5)) < 1e-9);
+
+  const { recipe } = parseRecipe(motion());
+  assert.ok(recipe);
+  const { plan, errors } = planVideo(recipe, { grid, fps });
+  assert.deepEqual(errors, []);
+  assert.ok(plan);
+  for (const scene of plan.scenes) {
+    assert.equal(scene.ticks[0], scene.start);
+    for (const tick of scene.ticks) assert.ok(Number.isFinite(tick), `${scene.id}: ${scene.ticks.join(" ")}`);
+  }
+});
+
+test("a track is laid untouched only from its first sample", () => {
+  const withMusic = (music: Record<string, unknown>) => parseRecipe(motion({ music }));
+  const { recipe, errors } = withMusic({ file: "track.mp3", untouched: true });
+  assert.deepEqual(errors, []);
+  assert.equal(recipe?.music?.untouched, true);
+  assert.equal(withMusic({ file: "track.mp3" }).recipe?.music?.untouched, undefined);
+  assert.match(withMusic({ file: "track.mp3", untouched: true, start: 12 }).errors.join("\n"), /music\.start: an untouched track plays from its first sample/);
+  assert.match(withMusic({ file: "track.mp3", untouched: "yes" }).errors.join("\n"), /music\.untouched: expected true or false/);
 });
 
 test("a first beat the detector missed is put back", () => {

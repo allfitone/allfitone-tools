@@ -8,6 +8,7 @@
  *   <studio>/footage/        takes and clips, as they came off the camera
  *   <studio>/music/          tracks, each with its licence sidecar
  *   <studio>/sfx/            sound effects that replace the synthesised ones
+ *   <studio>/assets/         pictures a screen shows, each with what was read from it
  *   <studio>/work/<video>/   one numbered folder per pass, plus state.json
  *   <studio>/exports/<video>/ what gets published
  */
@@ -32,6 +33,8 @@ export interface Studio {
   footage: string;
   music: string;
   sfx: string;
+  /** Pictures a filmed screen shows, each with the data read from it beside it. */
+  assets: string;
   work: string;
   exports: string;
   /** Downloaded model weights. Never versioned. */
@@ -60,7 +63,7 @@ export async function findStudio(): Promise<Studio> {
   }
   root = path.resolve(root ?? path.join(repoRoot, "..", "..", "studio", "video"));
   const work = path.join(root, "work");
-  return { root, footage: path.join(root, "footage"), music: path.join(root, "music"), sfx: path.join(root, "sfx"), work, exports: path.join(root, "exports"), models: path.join(work, "_models"), cache: path.join(work, "_cache") };
+  return { root, footage: path.join(root, "footage"), music: path.join(root, "music"), sfx: path.join(root, "sfx"), assets: path.join(root, "assets"), work, exports: path.join(root, "exports"), models: path.join(work, "_models"), cache: path.join(work, "_cache") };
 }
 
 export function videoFolders(studio: Studio, slug: string): VideoFolders {

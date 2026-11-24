@@ -14,23 +14,26 @@
  * - `chips`: rows of labels crossing the frame, one of them lit.
  * - `figure`: a number that counts up to its value.
  * - `spotlight`: the phone alone in the dark, filmed by a camera.
+ * - `macro`: one screen filmed from very close in the dark, while it does one thing.
+ * - `pair`: two phones side by side under a headline, each with its screen at work.
  * - `signoff`: the brand, to close.
  */
 
 import { BrandLockup, BrandLogo } from "@allfitone-tools/brand-kit/brand.ts";
 import { FitBox, FitText } from "@allfitone-tools/brand-kit/fit.tsx";
 import { mockupCopy, mockupShapes } from "@allfitone-tools/brand-kit/mockups/data.ts";
-import { FitnessIdCard, SpacePhone, StudioReviewMockup } from "@allfitone-tools/brand-kit/mockups/mockups.tsx";
+import type { Meal } from "@allfitone-tools/brand-kit/mockups/meal.ts";
+import { FitnessIdCard, MealPhone, OpeningPhone, ProgressPhone, SpacePhone, StudioReviewMockup } from "@allfitone-tools/brand-kit/mockups/mockups.tsx";
 import { phoneScreens } from "@allfitone-tools/brand-kit/mockups/screens.ts";
 import type { CSSProperties, ReactNode } from "react";
 
 import { wordsOf } from "../recipe/plan.ts";
 import type { PlannedCaption, PlannedOverlay, PlannedScene } from "../recipe/plan.ts";
-import type { ChipsScene, FigureScene, Lang, PhraseScene, ProductScene, Screen, ScreensScene, SignoffScene, SlamScene, SpotlightScene, StatementScene, Tone, VersusScene } from "../recipe/types.ts";
+import type { ChipsScene, FigureScene, Lang, MacroScene, PairScene, PhoneShow, PhraseScene, ProductScene, Screen, ScreensScene, SignoffScene, SlamScene, SpotlightScene, StatementScene, Tone, VersusScene } from "../recipe/types.ts";
 import type { Format, Theme } from "../theme/theme.ts";
 import { dealChips } from "./chips.ts";
 import { odometer } from "./odometer.ts";
-import { standingWidth } from "./rig.ts";
+import { macroLayout, macroShots, phoneHeight, standingWidth } from "./rig.ts";
 
 interface ViewProps<T> {
   planned: PlannedScene;
@@ -38,6 +41,8 @@ interface ViewProps<T> {
   format: Format;
   lang: Lang;
   theme: Theme;
+  /** The meals the scenes film, by name. */
+  meals: Record<string, Meal>;
 }
 
 const slamTones: Tone[] = ["void", "signal", "chalk"];
@@ -322,27 +327,51 @@ function Figure({ planned, scene, lang, theme }: ViewProps<FigureScene>) {
 const bodyRings = 14;
 
 /**
- * The phone as an object in a dark room, and the lens that films it.
+ * The phone as an object in a dark room, before a lens.
  *
  * The rig is the phone's place before the lens. It is laid out at the size of the closest
  * shot and stands far back, because a layer seen in perspective is painted once at its laid
  * out size: laid out small and brought close, its type would be enlarged pixels.
  *
+ * A lens that looks at a point of the screen which travels needs a `swing`: a box round
+ * the rig that turns about its own middle while the rig slides inside it, so that the
+ * point looked at is always the one it turns about. A timeline cannot move the point an
+ * element turns about, only what turns.
+ *
  * The screen is drawn live where the kit can, so it acts while it is filmed (`live.ts`),
  * and developed like film (`develop`): what the light does not reach is left in the dark
- * first, and only then do the bright parts glow. Over the frame lie what belongs
- * to the lens and not to the phone: the planes out of focus, the vignette and the grain.
+ * first, and only then do the bright parts glow. `children` is handed what lies over the
+ * screen, inside the phone, and gives back the phone with it.
  */
-function Spotlight({ planned, scene, format, theme }: ViewProps<SpotlightScene>) {
-  const screen = phoneScreens[scene.mockup];
-  const { lens, layout, depth, glow, focus, grain } = theme.motion.spotlight;
-  const width = standingWidth(format) * layout;
-  const develop = `${planned.id}-develop`;
+function Rig({ id, format, lens, width, depth, glow, swing = false, children }: { id: string; format: Format; lens: number; width: number; depth: number; glow: { near: number; far: number }; swing?: boolean; children: (over: ReactNode) => ReactNode }) {
+  const develop = `${id}-develop`;
   const rig = { "--spot-unit": `${(width / 100).toFixed(3)}px`, "--spot-develop": `url(#${develop})` } as CSSProperties;
-  const lensStyle = { "--spot-focus-angle": `${focus.angle}deg`, "--spot-focus-at": `${focus.at}%` } as CSSProperties;
   const back = (ring: number) => ({ transform: `translateZ(${((-ring * width * depth) / bodyRings).toFixed(2)}px)` });
+  // What lies over the screen, inside the phone: the light, the pixels a close lens sees and the glass.
+  const over = (
+    <>
+      <div className="spot-light" data-part="light">
+        <div className="spot-shade" />
+      </div>
+      <div className="spot-light" data-part="light">
+        <div className="spot-sheen" />
+      </div>
+      <div className="spot-pixels" data-part="near" />
+      <div className="spot-glass" />
+    </>
+  );
+  const phone = (
+    <div className="spot-rig" data-part="rig" style={rig}>
+      <div className="spot-back" style={back(bodyRings)} />
+      {Array.from({ length: bodyRings }, (_, index) => (
+        <div key={index} className="spot-ring" style={back(bodyRings - index)} />
+      ))}
+      {children(over)}
+      <div className="spot-band" />
+    </div>
+  );
   return (
-    <Shell planned={planned} tone="void">
+    <>
       <svg className="spot-defs" aria-hidden="true">
         <filter id={develop} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
           <feComponentTransfer in="SourceGraphic" result="graded">
@@ -359,32 +388,176 @@ function Spotlight({ planned, scene, format, theme }: ViewProps<SpotlightScene>)
       </svg>
       <div className="spot-haze" />
       <div className="scene-safe spot-stand" style={{ perspective: `${Math.round(format.width * lens)}px` }}>
-        <div className="spot-rig" data-part="rig" style={rig}>
-          <div className="spot-back" style={back(bodyRings)} />
-          {Array.from({ length: bodyRings }, (_, index) => (
-            <div key={index} className="spot-ring" style={back(bodyRings - index)} />
-          ))}
-          <SpacePhone screen={screen} watch={Math.ceil(planned.end - planned.start)}>
-            <div className="spot-light" data-part="light">
-              <div className="spot-shade" />
-            </div>
-            <div className="spot-light" data-part="light">
-              <div className="spot-sheen" />
-            </div>
-            <div className="spot-pixels" data-part="near" />
-            <div className="spot-glass" />
-          </SpacePhone>
-          <div className="spot-band" />
-        </div>
+        {swing ? (
+          <div className="spot-swing" data-part="swing">
+            {phone}
+          </div>
+        ) : (
+          phone
+        )}
       </div>
+    </>
+  );
+}
+
+/**
+ * The phone alone in the dark, and the lens that films it whole and then from close. Over
+ * the frame lie what belongs to the lens and not to the phone: the planes out of focus,
+ * the vignette and the grain.
+ */
+function Spotlight({ planned, scene, format, theme, meals }: ViewProps<SpotlightScene>) {
+  // The build reads every meal before the stage opens, so one missing here is a fault, not an author's slip.
+  const meal = scene.meal === undefined ? undefined : meals[scene.meal];
+  if (scene.meal !== undefined && !meal) throw new Error(`The stage was not given the meal "${scene.meal}".`);
+  const { lens, layout, depth, glow, focus, grain } = theme.motion.spotlight;
+  // Where the edge of a hung card stands in the frame, for the veil over it.
+  const edge = format.safe.top - theme.motion.spotlight.meal.read.head * format.width;
+  const lensStyle = { "--spot-focus-angle": `${focus.angle}deg`, "--spot-focus-at": `${focus.at}%`, "--spot-edge": `${edge.toFixed(1)}px` } as CSSProperties;
+  return (
+    <Shell planned={planned} tone="void">
+      <Rig id={planned.id} format={format} lens={lens} width={standingWidth(format) * layout} depth={depth} glow={glow}>
+        {(over) =>
+          scene.meal === undefined ? (
+            <SpacePhone screen={phoneScreens[scene.mockup]} watch>
+              {over}
+            </SpacePhone>
+          ) : (
+            meal && (
+              <MealPhone meal={meal} hour={scene.hour}>
+                {over}
+              </MealPhone>
+            )
+          )
+        }
+      </Rig>
       <div className="spot-lens" style={lensStyle}>
         <div className="spot-floor" data-part="floor" data-reach="1" />
         <div className="spot-floor" data-part="floor" data-reach="2" />
-        <div className="spot-soft" data-part="near" data-reach="1" />
-        <div className="spot-soft" data-part="near" data-reach="2" />
-        <div className="spot-soft" data-part="near" data-reach="3" />
+        <div className="spot-soft" data-part="soft" data-reach="1" />
+        <div className="spot-soft" data-part="soft" data-reach="2" />
+        <div className="spot-soft" data-part="soft" data-reach="3" />
+        {(scene.meal !== undefined || phoneScreens[scene.mockup] === "session") && (
+          <>
+            <div className="spot-deep" data-part="deep" data-reach="1" />
+            <div className="spot-deep" data-part="deep" data-reach="2" />
+          </>
+        )}
+        {scene.meal !== undefined && <div className="spot-veil" data-part="veil" />}
         <div className="spot-vignette" />
         <div className="spot-grain" data-part="grain" style={{ opacity: grain }} />
+      </div>
+    </Shell>
+  );
+}
+
+/** How many planes, each softer than the last, lie either side of a macro's band of focus. */
+const macroReaches = 4;
+
+/**
+ * One screen from very close, on the spotlight's rig, laid out as wide as its closest shot
+ * brings it. Each shot has its own band of focus, a layer far larger than the frame that
+ * the motion turns and moves, so the focus can cross the screen while the lens drifts.
+ */
+function Macro({ planned, scene, format, theme, meals }: ViewProps<MacroScene>) {
+  // The build reads every meal before the stage opens, so one missing here is a fault, not an author's slip.
+  const meal = scene.subject === "meal" ? meals[scene.meal] : undefined;
+  if (scene.subject === "meal" && !meal) throw new Error(`The stage was not given the meal "${scene.meal}".`);
+  const { lens, depth, glow, grain } = theme.motion.macro;
+  const shots = macroShots(theme, scene.subject);
+  return (
+    <Shell planned={planned} tone="void">
+      <Rig id={planned.id} format={format} lens={lens} width={macroLayout(format, shots)} depth={depth} glow={glow} swing>
+        {(over) =>
+          meal ? (
+            <MealPhone meal={meal} hour={scene.hour}>
+              {over}
+            </MealPhone>
+          ) : scene.subject === "progress" ? (
+            <ProgressPhone watch>{over}</ProgressPhone>
+          ) : scene.subject === "opening" ? (
+            <OpeningPhone watch>{over}</OpeningPhone>
+          ) : (
+            <SpacePhone screen="session" watch>
+              {over}
+            </SpacePhone>
+          )
+        }
+      </Rig>
+      <div className="spot-lens">
+        {shots.map((shot, index) => (
+          <div key={index} className="macro-focus" data-part="plane" style={{ "--macro-near": `${(format.width * shot.focus.depth).toFixed(1)}px` } as CSSProperties}>
+            {Array.from({ length: macroReaches }, (_, reach) => (
+              <div key={reach} className="macro-soft" data-reach={reach + 1} />
+            ))}
+          </div>
+        ))}
+        <div className="spot-vignette" />
+        <div className="spot-grain" data-part="grain" style={{ opacity: grain }} />
+      </div>
+    </Shell>
+  );
+}
+
+/** What a phone of a pair shows, drawn live wherever the kit can, so it acts while it stands there. */
+function Shown({ show, meals }: { show: PhoneShow; meals: Record<string, Meal> }) {
+  if (show.meal === undefined) return <SpacePhone screen={phoneScreens[show.mockup]} watch />;
+  // The build reads every meal before the stage opens, so one missing here is a fault, not an author's slip.
+  const meal = meals[show.meal];
+  if (!meal) throw new Error(`The stage was not given the meal "${show.meal}".`);
+  return <MealPhone meal={meal} hour={show.hour} />;
+}
+
+/** A pair's phones: the air between them, the share of each kept inside the safe area, the widest one may be against the safe height, and how far each leans in, in degrees. */
+const pairLayout = { gap: 60, shown: 0.62, tall: 0.42, lean: 1.5 };
+
+/**
+ * Two phones under their copy. The top of each, as far as `shown`, stands inside the safe
+ * area at its lowest; what is under that runs on, off the frame where the frame ends. Each
+ * phone owns its parts, so two of the same screen can act apart.
+ */
+function Pair({ planned, scene, format, theme, meals }: ViewProps<PairScene>) {
+  const safe = { width: format.width - format.safe.left - format.safe.right, height: format.height - format.safe.top - format.safe.bottom };
+  // Side by side they fill the safe width, less on a frame that is not tall, where the copy would lose its room.
+  const width = Math.floor(Math.min((safe.width - pairLayout.gap) / 2, safe.height * pairLayout.tall));
+  const floor = Math.round(phoneHeight(width) * pairLayout.shown);
+  // Leaning, the inner corner of that part dips under its outer one: the row is taller by as much, so the corner rests on the floor.
+  const dip = Math.ceil(width * Math.sin((pairLayout.lean * Math.PI) / 180));
+  const style = {
+    "--pair-width": `${width}px`,
+    "--pair-gap": `${pairLayout.gap}px`,
+    "--pair-floor": `${floor}px`,
+    "--pair-row": `${floor + dip}px`,
+    "--pair-lean": `${pairLayout.lean}deg`,
+    "--pair-float": `${theme.motion.pair.float.travel}px`,
+  } as CSSProperties;
+  return (
+    <Shell planned={planned} tone={scene.tone}>
+      <div className="scene-safe pair" style={style}>
+        <div className="pair-copy">
+          <div className="pair-brand" data-part="brand">
+            <Brand tone={scene.tone} />
+          </div>
+          <FitText lines={scene.title} className="poster" fitHeight max={104} audit="headline" />
+          {scene.body && (
+            <p className="body" data-part="body" data-audit="body">
+              {scene.body}
+            </p>
+          )}
+        </div>
+        <div className="pair-phones">
+          {scene.phones.map((show, index) => (
+            <div key={index} className="pair-phone" id={`${planned.id}-i${index}`} data-owner={`${planned.id}-i${index}`} data-side={index === 0 ? "left" : "right"}>
+              <div data-part="phone">
+                <div data-part="float">
+                  <div className="pair-lean">
+                    <Shown show={show} meals={meals} />
+                    <span className="pair-shown" data-audit={`phone ${index + 1}`} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </Shell>
   );
@@ -431,6 +604,10 @@ export function SceneView(props: Omit<ViewProps<never>, "scene">) {
       return <Figure {...props} scene={scene} />;
     case "spotlight":
       return <Spotlight {...props} scene={scene} />;
+    case "macro":
+      return <Macro {...props} scene={scene} />;
+    case "pair":
+      return <Pair {...props} scene={scene} />;
     case "signoff":
       return <Signoff {...props} scene={scene} />;
   }
@@ -440,7 +617,7 @@ export function SceneView(props: Omit<ViewProps<never>, "scene">) {
 export function EnterEffect({ planned }: { planned: PlannedScene }) {
   if (planned.enter !== "flash" && planned.enter !== "wipe") return null;
   const scene = planned.scene;
-  const incoming = scene.type === "slam" ? (scene.tones ?? slamTones)[0] : scene.type === "spotlight" ? "void" : scene.tone;
+  const incoming = scene.type === "slam" ? (scene.tones ?? slamTones)[0] : scene.type === "spotlight" || scene.type === "macro" ? "void" : scene.tone;
   // Cyan is the brand's flash, except onto a cyan scene, where it would not be seen.
   return <div className="fx" id={`fx-${planned.id}`} data-fx={planned.enter} data-ground={incoming === "signal" ? "chalk" : "signal"} />;
 }

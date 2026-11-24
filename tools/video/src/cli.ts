@@ -238,8 +238,9 @@ async function doctor(): Promise<void> {
 
 function printExports(exported: Awaited<ReturnType<typeof render>>, loaded: Video): void {
   const target = loaded.theme.sound.master;
+  const aim = loaded.recipe.music?.untouched ? "the track as delivered, not mastered" : `target ${target.lufs} / ${target.truePeak}`;
   for (const entry of exported) {
-    const loud = entry.lufs === null ? "effects only, not normalised" : `${entry.lufs.toFixed(1)} LUFS, true peak ${entry.truePeak?.toFixed(1)} dB (target ${target.lufs} / ${target.truePeak})`;
+    const loud = entry.lufs === null ? "effects only, not normalised" : `${entry.lufs.toFixed(1)} LUFS, true peak ${entry.truePeak?.toFixed(1)} dB (${aim})`;
     console.log(`  ${entry.format.padEnd(9)} ${entry.file}\n            ${loud}`);
   }
 }
@@ -330,7 +331,8 @@ try {
       const loaded = await video();
       const report = await sound(loaded);
       const loud = report.master ? `${report.master.lufs.toFixed(1)} LUFS, true peak ${report.master.truePeak.toFixed(1)} dB` : "effects only, not normalised";
-      console.log(`Mixed ${report.cues} effects${report.voice ? ", the voice" : ""}${report.music ? ` and ${report.music}` : ""}: ${loud}`);
+      if (report.untouched) console.log(`Laid ${report.music} as delivered, with no effects over it: ${loud}`);
+      else console.log(`Mixed ${report.cues} effects${report.voice ? ", the voice" : ""}${report.music ? ` and ${report.music}` : ""}: ${loud}`);
       break;
     }
     case "preview": {

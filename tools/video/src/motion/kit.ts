@@ -7,7 +7,8 @@
  * uses `slam` gets the impact without naming it.
  *
  * Two moves stand outside that rule because they are not arrivals: `drift` and `shot` run
- * for as long as their piece is on screen and never settle.
+ * for as long as their piece is on screen and never settle. And one arrival breaks it on
+ * purpose: `surface`, for the one calm scene, a still piece that comes alive (`pair`).
  */
 
 import type { Theme, CueName } from "../theme/theme.ts";
@@ -104,6 +105,12 @@ export class MotionKit {
   rise(target: string, at: number): void {
     const { travel, duration, ease } = this.theme.motion.rise;
     this.score.set(target, at, { opacity: 0 }, { opacity: 1 });
+    this.score.tween(target, at, duration, { y: travel }, { y: 0 }, ease);
+  }
+
+  /** Comes up into place as it fades in, with no sound. The calm arrival, for a still piece that comes alive. */
+  surface(target: string, at: number, { travel, duration, fade, ease }: { travel: number; duration: number; fade: number; ease: string }): void {
+    this.score.tween(target, at, fade, { opacity: 0 }, { opacity: 1 }, "power1.out");
     this.score.tween(target, at, duration, { y: travel }, { y: 0 }, ease);
   }
 

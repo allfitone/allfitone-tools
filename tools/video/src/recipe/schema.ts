@@ -10,12 +10,13 @@ import { langs, tones } from "@allfitone-tools/brand-kit/brand.ts";
 import { checkCopy } from "@allfitone-tools/brand-kit/copy-rules.ts";
 import type { CopyEntry } from "@allfitone-tools/brand-kit/copy-rules.ts";
 import { mockupKinds } from "@allfitone-tools/brand-kit/mockups/data.ts";
-import { phoneKinds } from "@allfitone-tools/brand-kit/mockups/screens.ts";
+import { isMealHour } from "@allfitone-tools/brand-kit/mockups/meal.ts";
+import { phoneKinds, phoneScreens } from "@allfitone-tools/brand-kit/mockups/screens.ts";
 
 import { Issues, isNumber, isObject, isText } from "./issues.ts";
 import type { Json } from "./issues.ts";
-import { enters, formatIds, overlayTypes, sceneTypes } from "./types.ts";
-import type { Box, Clip, Footage, Lines, Moment, Music, Overlay, Recipe, Scene, Screen, Span, Tone } from "./types.ts";
+import { enters, formatIds, macroSubjects, overlayTypes, sceneTypes, sessionMomentNames } from "./types.ts";
+import type { Box, Clip, Footage, Lines, Moment, Music, Overlay, PhoneShow, Recipe, Scene, Screen, Span, Tone } from "./types.ts";
 
 export const slugPattern = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -84,6 +85,29 @@ function screen(issues: Issues, path: string, value: Json): Screen {
   };
 }
 
+/** A meal as a recipe names it: a picture in the studio's assets and, if one is given, the hour it is taken at. */
+function meal(issues: Issues, path: string, value: Json): { meal: string; hour?: string } {
+  const name = issues.text(`${path}.meal`, value.meal);
+  // It names files, so it is held to what every file system reads the same way.
+  if (name !== "" && !/^[a-z0-9][a-z0-9-]*$/.test(name)) issues.add(`${path}.meal`, "expected the name of a picture in the studio's assets, without its extension: lower case, digits and hyphens");
+  const hour = value.hour === undefined ? "" : issues.text(`${path}.hour`, value.hour);
+  if (hour !== "" && !isMealHour(hour)) issues.add(`${path}.hour`, "expected an hour of twenty-four, as 12:30");
+  return { meal: name, ...(hour === "" ? {} : { hour }) };
+}
+
+/** One phone of a pair: a screen of the app or a meal, never both. */
+function phone(issues: Issues, path: string, value: unknown): PhoneShow {
+  if (!isObject(value)) issues.add(path, "expected { mockup } or { meal }");
+  const fields: Json = isObject(value) ? value : {};
+  issues.unknownKeys(path, fields, ["mockup", "meal", "hour"]);
+  if (fields.meal !== undefined) {
+    if (fields.mockup !== undefined) issues.add(`${path}.mockup`, "a phone shows a mockup or a meal, not both");
+    return meal(issues, path, fields);
+  }
+  if (fields.hour !== undefined) issues.add(`${path}.hour`, "only a meal is taken at an hour");
+  return { mockup: issues.choice(`${path}.mockup`, fields.mockup, phoneKinds, "space-session") };
+}
+
 const sceneKeys = {
   slam: ["hits", "every", "hold", "tones"],
   phrase: ["tone", "lines", "every", "hold"],
@@ -93,7 +117,9 @@ const sceneKeys = {
   versus: ["tone", "keep", "leave", "duration"],
   product: ["tone", ...screenKeys, "duration"],
   figure: ["tone", "value", "from", "unit", "label", "duration"],
-  spotlight: ["mockup", "duration"],
+  spotlight: ["mockup", "meal", "hour", "moments", "duration"],
+  macro: ["subject", "meal", "hour", "duration"],
+  pair: ["tone", "title", "body", "phones", "duration"],
   signoff: ["tone", "line", "handle", "duration"],
 } as const;
 
@@ -229,8 +255,46 @@ function scene(issues: Issues, path: string, value: unknown): Scene | null {
         duration: span(issues, `${path}.duration`, value.duration),
       };
     }
-    case "spotlight":
-      return { type: "spotlight", ...base, mockup: issues.choice(`${path}.mockup`, value.mockup, phoneKinds, "space-session"), duration: span(issues, `${path}.duration`, value.duration) };
+    case "spotlight": {
+      const duration = span(issues, `${path}.duration`, value.duration);
+      if (value.meal === undefined && value.hour !== undefined) issues.add(`${path}.hour`, "only a meal is filmed at an hour");
+      if (value.meal === undefined) {
+        const mockup = issues.choice(`${path}.mockup`, value.mockup, phoneKinds, "space-session");
+        if (value.moments === undefined) return { type: "spotlight", ...base, mockup, duration };
+        if (phoneScreens[mockup] !== "session") issues.add(`${path}.moments`, "only a filmed session has moments to place; the other screens are captures");
+        // All of them or none: one left to the theme could fall on the wrong side of one the recipe placed.
+        const given = isObject(value.moments) ? value.moments : {};
+        if (isObject(value.moments)) issues.unknownKeys(`${path}.moments`, value.moments, sessionMomentNames);
+        else issues.add(`${path}.moments`, `expected the session's moments: ${sessionMomentNames.join(", ")}`);
+        const [log, cut, rested, read, next] = sessionMomentNames.map((name) => moment(issues, `${path}.moments.${name}`, given[name]));
+        return { type: "spotlight", ...base, mockup, duration, moments: { log: log ?? 0, cut: cut ?? 0, rested: rested ?? 0, read: read ?? 0, next: next ?? 0 } };
+      }
+      if (value.moments !== undefined) issues.add(`${path}.moments`, "only a filmed session has moments to place; a meal's are the theme's");
+      if (value.mockup !== undefined) issues.add(`${path}.mockup`, "a spotlight films a mockup or a meal, not both");
+      return { type: "spotlight", ...base, ...meal(issues, path, value), duration };
+    }
+    case "macro": {
+      const duration = span(issues, `${path}.duration`, value.duration);
+      const subject = issues.choice(`${path}.subject`, value.subject, macroSubjects, "set");
+      if (subject === "meal") return { type: "macro", ...base, subject, ...meal(issues, path, value), duration };
+      if (value.meal !== undefined) issues.add(`${path}.meal`, "only the meal subject films a meal");
+      if (value.hour !== undefined) issues.add(`${path}.hour`, "only a meal is taken at an hour");
+      return { type: "macro", ...base, subject, duration };
+    }
+    case "pair": {
+      const list = Array.isArray(value.phones) ? value.phones : [];
+      if (list.length !== 2) issues.add(`${path}.phones`, "expected two phones, the left one and the right one, each a { mockup } or a { meal }");
+      const [left, right] = list.length === 2 ? list.map((entry, index) => phone(issues, `${path}.phones[${index}]`, entry)) : [];
+      return {
+        type: "pair",
+        ...base,
+        tone: tone(issues, `${path}.tone`, value.tone),
+        title: lines(issues, `${path}.title`, value.title),
+        body: issues.optionalText(`${path}.body`, value.body),
+        phones: [left ?? { mockup: "space-session" }, right ?? { mockup: "space-session" }],
+        duration: span(issues, `${path}.duration`, value.duration),
+      };
+    }
     case "signoff":
       return {
         type: "signoff",
@@ -343,8 +407,11 @@ function music(issues: Issues, path: string, value: unknown): Music | undefined 
     issues.add(path, 'expected { "file": "track.mp3" }');
     return undefined;
   }
-  issues.unknownKeys(path, value, ["file", "start"]);
-  return { file: mediaFile(issues, `${path}.file`, value.file), start: issues.optionalNumber(`${path}.start`, value.start, 0, 3600) };
+  issues.unknownKeys(path, value, ["file", "start", "untouched"]);
+  if (value.untouched !== undefined && typeof value.untouched !== "boolean") issues.add(`${path}.untouched`, "expected true or false");
+  const untouched = value.untouched === true;
+  if (untouched && value.start !== undefined) issues.add(`${path}.start`, "an untouched track plays from its first sample; leave start out");
+  return { file: mediaFile(issues, `${path}.file`, value.file), start: issues.optionalNumber(`${path}.start`, value.start, 0, 3600), ...(untouched ? { untouched } : {}) };
 }
 
 /** Every string the video shows or publishes, with where it lives, for the copy rules. */
@@ -375,7 +442,10 @@ export function publishedStrings(recipe: Recipe): CopyEntry[] {
         return add(entry.label, entry.unit);
       // A capture of the app is the product itself, not copy written for the video.
       case "spotlight":
+      case "macro":
         return;
+      case "pair":
+        return add(entry.title.join(" "), entry.body);
       case "signoff":
         return add(entry.line?.join(" "), entry.handle);
     }

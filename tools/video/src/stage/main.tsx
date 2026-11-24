@@ -44,7 +44,10 @@ function nameParts(frame: HTMLElement): Frozen["parts"] {
 /** Air kept between a screen's focus and the edge of the safe area, in frame pixels. */
 const scrollGap = 28;
 
-/** Measures how far each scrolling screen has to travel for its focus to clear the safe area's floor. */
+/**
+ * Measures how far each scrolling screen has to travel for its focus to clear the safe area's
+ * floor, and how far a list inside a card has to go for its last line to be in.
+ */
 function measureScrolls(frame: HTMLElement, format: Format): Frozen["scrolls"] {
   const scrolls: Frozen["scrolls"] = {};
   const floor = frame.getBoundingClientRect().top + format.height - format.safe.bottom - scrollGap;
@@ -56,6 +59,11 @@ function measureScrolls(frame: HTMLElement, format: Format): Frozen["scrolls"] {
     // Never further than keeps the focus whole inside the screen's own window.
     const travel = Math.min(focus.bottom - floor, focus.top - view.top);
     if (travel > 1) scrolls[`#${contents.id}`] = -(travel / height) * 100;
+  }
+  // Laid-out heights: the camera that films the screen changes what a rectangle measures.
+  for (const rows of frame.querySelectorAll<HTMLElement>('[data-part="rows"]')) {
+    const travel = rows.offsetHeight - (rows.parentElement?.clientHeight ?? rows.offsetHeight);
+    if (travel > 1 && rows.id) scrolls[`#${rows.id}`] = -(travel / rows.offsetHeight) * 100;
   }
   return scrolls;
 }
@@ -88,7 +96,7 @@ function compiledCss(): string {
 }
 
 function Stage({ input }: { input: StageInput }) {
-  const { plan, format, theme, maxZoom } = input;
+  const { plan, format, theme, maxZoom, meals } = input;
   const frameRef = useRef<HTMLDivElement>(null);
   const face = plan.footage ? faceAtZoom(format, fitPlate(format, plan.footage.face), maxZoom) : null;
 
@@ -127,7 +135,7 @@ function Stage({ input }: { input: StageInput }) {
       </div>
       <div className="layer" data-stage-layer="scenes">
         {plan.scenes.map((planned) => (
-          <SceneView key={planned.id} planned={planned} format={format} lang={plan.lang} theme={theme} />
+          <SceneView key={planned.id} planned={planned} format={format} lang={plan.lang} theme={theme} meals={meals} />
         ))}
       </div>
       <div className="layer" data-stage-layer="fx">

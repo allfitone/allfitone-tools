@@ -9,6 +9,9 @@
  *
  * Two masters are written, with the music and without it, because a platform's own licensed
  * music is often added at upload and must not fight a track already in the file.
+ *
+ * A track the recipe marks `untouched` is not mixed at all: it is the master, sample for
+ * sample, and the effects are heard only in the master without music.
  */
 
 import { existsSync } from "node:fs";
@@ -188,9 +191,17 @@ async function mix({ out, duration, effects, voice, music, theme }: MixInput): P
   return mastered;
 }
 
+/** The track as it was delivered, laid from its first sample: nothing is added to it and nothing is changed. */
+async function lay(track: string, duration: number, out: string, theme: Theme): Promise<Loudness> {
+  await ffmpeg(["-i", track, "-vn", "-af", `aformat=channel_layouts=stereo,apad=whole_dur=${duration},atrim=0:${duration}`, "-ar", String(sampleRate), "-c:a", "pcm_s16le", out]);
+  return measure(out, theme.sound.master);
+}
+
 export interface SoundReport {
   cues: number;
   music: string | null;
+  /** True when the track was laid as delivered, so the master's loudness is the track's own. */
+  untouched: boolean;
   voice: boolean;
   /** Loudness of each master, measured on the file. Null when there is only effects. */
   master: { lufs: number; truePeak: number } | null;
@@ -215,24 +226,29 @@ export async function sound(video: Video): Promise<SoundReport> {
     }
     const start = await musicStart(studio, recipe.music);
     const length = (await probe(file)).duration;
+    if (recipe.music.untouched && length > plan.duration + 1e-3) {
+      throw new Problems("music", [`${recipe.music.file} is untouched and lasts ${length.toFixed(3)} s, but the video lasts ${plan.duration.toFixed(3)} s and would cut it. Make the video at least as long as the track.`]);
+    }
     if (length - start < plan.duration - 0.05) console.warn(`  note: ${recipe.music.file} ends ${(plan.duration - (length - start)).toFixed(1)} s before the video does; the rest plays without music.`);
     music = { file, start };
   }
+  const untouched = recipe.music?.untouched === true;
 
   const voicePath = voiceFile(video);
   const voice = voicePath && existsSync(voicePath) ? voicePath : null;
   if (voicePath && !voice) throw new Problems("sound", ["the footage's sound is not ready; run the footage passes first"]);
+  if (untouched && voice) throw new Problems("music", [`${recipe.music?.file} is untouched, and a video with a voice has to mix its music under it. Drop untouched.`]);
 
   const bus = await effectsBus(cues, plan.duration, studio, files.home);
   await writeWav(files.effects, { rate: sampleRate, channels: [bus] });
 
   const shared = { duration: plan.duration, effects: files.effects, voice, theme };
-  const withMusic = await mix({ ...shared, out: files.master, music });
+  const withMusic = untouched && music ? await lay(music.file, plan.duration, files.master, theme) : await mix({ ...shared, out: files.master, music });
   const withoutMusic = music ? await mix({ ...shared, out: files.masterNoMusic, music: null }) : withMusic;
   if (!music) await ffmpeg(["-i", files.master, "-c:a", "copy", files.masterNoMusic]);
 
   const read = (loudness: Loudness | null) => (loudness ? { lufs: Number(loudness.input_i), truePeak: Number(loudness.input_tp) } : null);
-  const report: SoundReport = { cues: cues.length, music: recipe.music?.file ?? null, voice: voice !== null, master: read(withMusic), masterNoMusic: read(withoutMusic) };
+  const report: SoundReport = { cues: cues.length, music: recipe.music?.file ?? null, untouched, voice: voice !== null, master: read(withMusic), masterNoMusic: read(withoutMusic) };
   await writeFile(files.report, `${JSON.stringify(report, null, 2)}\n`);
 
   // The built compositions get the mix, so the preview plays with sound.

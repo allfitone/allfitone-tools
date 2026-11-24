@@ -26,6 +26,17 @@ interface Shape {
 
 const format = { width: "number", height: "number", safe: { top: "number", right: "number", bottom: "number", left: "number" } } as const;
 
+/** Where a macro's lens stands: the phone's width in the frame, the point of the screen looked at, and how the phone is turned. */
+const framing = { width: "number", tall: "number", x: "number", y: "number", pitch: "number", yaw: "number", roll: "number" } as const;
+/** One shot of a macro: where the lens starts and ends, the band in focus and where the light lies. */
+const shot = {
+  from: framing,
+  to: framing,
+  ease: "ease",
+  focus: { angle: "number", at: "number", to: "number", depth: "number", grow: "number" },
+  light: { at: "number", to: "number", open: "number" },
+} as const;
+
 const shape = {
   fps: "number",
   formats: { vertical: format, portrait: format, square: format },
@@ -58,7 +69,31 @@ const shape = {
       glow: { near: "number", far: "number" },
       focus: { angle: "number", at: "number" },
       grain: "number",
-      log: { first: "number", every: "number" },
+      session: { log: "number", cut: "number", left: "number", skip: "number", read: { at: "number", log: "number", width: "number", x: "number", y: "number", pitch: "number", yaw: "number", roll: "number", light: "number", open: "number" } },
+      meal: {
+        shoot: "number",
+        cut: "number",
+        found: "number",
+        read: { at: "number", width: "number", x: "number", y: "number", pitch: "number", yaw: "number", roll: "number", light: "number", open: "number", head: "number" },
+        scroll: { wait: "number", every: "number", flicks: "number" },
+      },
+    },
+    macro: {
+      lens: "number",
+      depth: "number",
+      glow: { near: "number", far: "number" },
+      grain: "number",
+      set: { tap: "number", shot },
+      meal: { shoot: "number", cut: "number", found: "number", first: shot, second: shot },
+      progress: { drawn: "number", pulses: { first: "number", every: "number", count: "number" }, follow: shot, hold: shot },
+      opening: { filled: "number", follow: shot, reveal: shot },
+    },
+    pair: {
+      wait: "number",
+      copy: { travel: "number", duration: "number", fade: "number", every: "number", ease: "ease" },
+      phone: { travel: "number", duration: "number", fade: "number", every: "number", ease: "ease" },
+      float: { travel: "number", starts: "number", period: "number" },
+      act: { first: "number", every: "number", legs: "number" },
     },
     stagger: "number",
   },
@@ -69,7 +104,7 @@ const shape = {
     voice: { highpass: "number", denoise: "boolean", compress: "boolean" },
     music: { underVoiceDb: "number", aloneDb: "number", duckDb: "number", attackMs: "number", releaseMs: "number", fadeOut: "number" },
     sfx: { underVoiceDb: "number", aloneDb: "number" },
-    cues: { slam: "sfx", punch: "sfx", whip: "sfx", flash: "sfx", wipe: "sfx", roll: "sfx", land: "sfx", row: "sfx", signoff: "sfx", word: "sfx", dive: "sfx", spotlight: "sfx", cut: "sfx", log: "sfx" },
+    cues: { slam: "sfx", punch: "sfx", whip: "sfx", flash: "sfx", wipe: "sfx", roll: "sfx", land: "sfx", row: "sfx", signoff: "sfx", word: "sfx", dive: "sfx", spotlight: "sfx", cut: "sfx", log: "sfx", rested: "sfx", countdown: "sfx", shutter: "sfx", found: "sfx", fill: "sfx" },
   },
 } as const satisfies Shape;
 

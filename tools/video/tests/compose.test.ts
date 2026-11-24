@@ -10,14 +10,15 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { session, sessionAfter, sessionClock } from "@allfitone-tools/brand-kit/mockups/session.ts";
+import { mealMotion } from "@allfitone-tools/brand-kit/mockups/meal.ts";
+import { clockLabel, clockParts, clockPlaces, placeDigits, session, sessionAfter, sessionNext, sessionRest } from "@allfitone-tools/brand-kit/mockups/session.ts";
 
 import { cleanCss } from "../src/compose/css.ts";
 import { captionTop, faceAtZoom, fitPlate } from "../src/compose/frame.ts";
 import { writeScore } from "../src/compose/score.ts";
 import { compileTimeline } from "../src/compose/timeline.ts";
 import { Score } from "../src/motion/score.ts";
-import { noGrid } from "../src/recipe/clock.ts";
+import { noGrid, tempoGrid } from "../src/recipe/clock.ts";
 import { planVideo } from "../src/recipe/plan.ts";
 import { parseRecipe } from "../src/recipe/schema.ts";
 import { dealChips } from "../src/scenes/chips.ts";
@@ -47,37 +48,106 @@ test("a timeline states every opening state and never renders a tween early", ()
   assert.match(source, /window\.__timelines\["main"\] = tl;/);
 });
 
-test("a filmed session acts: its clock never stops, each set is logged once and it ends where its capture stands", () => {
-  const seconds = 14;
+const named = (name: string, count: number) => Array.from({ length: count }, (_, index) => `#${name}-${index}`);
+
+/** The parts of a filmed session, as the stage would name them for a screen drawn live. */
+function sessionParts(): Record<string, string[]> {
+  const sets = session.watched.length;
+  const digits = (places: number) => Array.from({ length: places }, (_, fromLast) => placeDigits(fromLast)).reduce((sum, count) => sum + count, 0);
+  const counts = {
+    ...{ rig: 1, light: 2, floor: 2, near: 4, deep: 2, grain: 1, halo: 1, bar: 1 },
+    ...{ clock: digits(clockPlaces.session), volume: sets + 1, count: sets + 1 },
+    ...{ tint: sets, "tick-off": sets, "tick-on": sets, ring: sets, ground: sets * 3, dim: sets * 4 },
+    ...{ "rest-dock": 2, "rest-bar": 2, arc: 2, cap: 1, "rest-beat": 1, "rest-clock": digits(clockPlaces.rest), "rest-next": sets, "rest-go": sets, "rest-phrase": 1 },
+  };
+  return Object.fromEntries(Object.entries(counts).map(([name, count]) => [name, named(name, count)]));
+}
+
+test("a filmed session acts: a set is logged and rested from, the film skips to the rest's end and to the next set, and it ends where its capture stands", () => {
+  const seconds = 17;
   const { recipe } = parseRecipe({ lang: "es", formats: ["portrait"], scenes: [{ type: "spotlight", mockup: "space-session", duration: seconds }] });
   assert.ok(recipe);
   const { plan } = planVideo(recipe, { grid: noGrid, fps: theme.fps });
   const scene = plan?.scenes[0];
   assert.ok(plan && scene);
 
-  // The parts as the stage would name them for a screen drawn live.
-  const named = (name: string, count: number) => Array.from({ length: count }, (_, index) => `#${name}-${index}`);
   const sets = session.watched.length;
-  const counts = { rig: 1, light: 2, floor: 2, near: 4, grain: 1, clock: seconds, halo: 1, volume: sets + 1, count: sets + 1, bar: 1, tint: sets, "tick-off": sets, "tick-on": sets, ring: sets, ground: sets * 3, dim: sets * 4 };
-  const parts = { [scene.id]: Object.fromEntries(Object.entries(counts).map(([name, count]) => [name, named(name, count)])) };
+  const parts = { [scene.id]: sessionParts() };
   const score = writeScore(plan, theme, formatOf(theme, "portrait"), { parts, scrolls: {}, stacks: {} });
 
-  // One clock value at a time, from the first frame to the last.
-  named("clock", seconds).forEach((target, index) => {
-    const turns = score.tweens.filter((tween) => tween.target === target).map((tween) => [tween.at, tween.to.visibility]);
-    assert.deepEqual(turns, [[index, "visible"], [index + 1, "hidden"]], target);
-  });
-  assert.equal(sessionClock(0), "25:35");
-  assert.equal(sessionClock(seconds - 1), "25:22");
+  const frame = 1 / theme.fps;
+  /** Whether a part a tool windows is on screen at a moment. */
+  const shows = (target: string, at: number): boolean => {
+    const turns = score.tweens.filter((tween) => tween.target === target && tween.to.visibility !== undefined && tween.at <= at + 1e-9).sort((one, other) => one.at - other.at);
+    return turns.at(-1)?.to.visibility === "visible";
+  };
+  /** The time a clock reads at a moment, in seconds, or nothing unless each of its places shows one digit. */
+  const reads = (name: string, places: number, at: number): number | undefined => {
+    const shown: number[] = [];
+    let before = 0;
+    for (let fromLast = places - 1; fromLast >= 0; fromLast -= 1) {
+      const lit = Array.from({ length: placeDigits(fromLast) }, (_, digit) => digit).filter((digit) => shows(`#${name}-${before + digit}`, at));
+      if (lit.length !== 1) return undefined;
+      shown.push(lit[0] ?? 0);
+      before += placeDigits(fromLast);
+    }
+    const [units = 0, tens = 0, minutes = 0, tenMinutes = 0] = shown.reverse();
+    return (tenMinutes * 10 + minutes) * 60 + tens * 10 + units;
+  };
+  const cuesOf = (sfx: string) => score.cues.filter((cue) => cue.sfx === sfx).map((cue) => cue.at);
 
-  // Every waiting set is logged, the last of them in the close shot with time left to read it.
-  const logs = score.cues.filter((cue) => cue.sfx === theme.sound.cues.log).map((cue) => cue.at);
-  assert.equal(logs.length, sets);
-  const last = logs.at(-1) ?? 0;
-  assert.ok(last > seconds * theme.motion.spotlight.cut && last < seconds - 1, String(last));
-  named("tint", sets).forEach((target, index) => {
-    assert.deepEqual(score.tweens.filter((tween) => tween.target === target).map((tween) => tween.at), [logs[index]], target);
+  // A set is logged while the phone stands whole, and the next once the last shot faces the tally, with time left to read it.
+  const { session: film } = theme.motion.spotlight;
+  const cutAt = Math.round((seconds * film.cut) / frame) * frame;
+  const readAt = Math.round((seconds * film.read.at) / frame) * frame;
+  const logs = named("tint", sets).map((target) => {
+    const tints = score.tweens.filter((tween) => tween.target === target).map((tween) => tween.at);
+    assert.equal(tints.length, 1, target);
+    return tints[0] ?? 0;
   });
+  const [first = 0, second = 0] = logs;
+  assert.ok(first < cutAt && second > readAt && second < seconds - 1, `${first}, ${second}`);
+  for (const at of logs) assert.ok(cuesOf(theme.sound.cues.log).includes(at), `a log is heard at ${at}`);
+
+  // The clock shows one time on every frame, never runs back, and ends on the capture's.
+  const times = Array.from({ length: Math.round(seconds / frame) }, (_, index) => reads("clock", clockPlaces.session, (index + 0.5) * frame));
+  times.forEach((time, index) => assert.ok(time !== undefined && time >= (times[index - 1] ?? 0), `frame ${index}: ${time}`));
+  assert.equal(times.at(-1), session.seconds);
+  assert.equal(clockLabel(session.seconds), "25:35");
+  assert.deepEqual(clockParts(session.seconds, clockPlaces.session), [2, 15, 23, 31]);
+  assert.deepEqual(clockParts(session.open.restSeconds, clockPlaces.rest), [1, 13, 16]);
+
+  // The rest the first set starts counts down from the exercise's own, and is over when the session's clock says so: the cut skips to its last seconds.
+  const rest = session.open.restSeconds;
+  const [rested = 0] = score.cues.filter((cue) => cue.sfx === theme.sound.cues.rested && cue.at > cutAt).map((cue) => cue.at);
+  assert.ok(Math.abs(rested - (cutAt + film.left)) < 1e-9, String(rested));
+  const clockAt = (at: number) => reads("clock", clockPlaces.session, at + frame / 2) ?? 0;
+  assert.equal(clockAt(rested) - clockAt(first), rest);
+  assert.equal(reads("rest-clock", clockPlaces.rest, first + frame / 2), rest);
+  assert.equal(reads("rest-clock", clockPlaces.rest, cutAt + frame / 2), Math.ceil(film.left));
+  assert.equal(reads("rest-clock", clockPlaces.rest, rested - frame / 2), 1);
+  // Each of the final seconds the film sees arrive beats, and is heard.
+  const beats = score.tweens.filter((tween) => tween.target === "#rest-beat-0" && tween.from.scale === 1).map((tween) => tween.at);
+  assert.equal(beats.length, Math.ceil(film.left) - 1);
+  assert.deepEqual(cuesOf(theme.sound.cues.countdown).filter((at) => beats.includes(at)), beats);
+  assert.ok(shows("#rest-dock-0", first + frame / 2) && shows("#rest-next-0", first + frame / 2));
+  assert.ok(!shows("#rest-dock-0", first - frame / 2), "no rest before a set is logged");
+
+  // The ring holds what is left: whole as the rest starts, empty as it ends.
+  const turnsOf = (target: string) => score.tweens.filter((tween) => tween.target === target && tween.from.rotation !== undefined).sort((one, other) => one.at - other.at);
+  assert.deepEqual([turnsOf("#arc-0")[0]?.from.rotation, turnsOf("#arc-1")[0]?.from.rotation, turnsOf("#cap-0")[0]?.from.rotation], [180, 180, 360]);
+  const closing = turnsOf("#cap-0").find((tween) => Math.abs(tween.at + tween.duration - rested) < 1e-9);
+  assert.ok(closing && Math.abs(Number(closing.to.rotation)) < 1e-9, "the ring is empty as the rest ends");
+
+  // Over, the bar says so until the next cut, and the counting one is gone until the next set starts its own rest.
+  assert.ok(shows("#rest-dock-1", rested + frame / 2) && shows("#rest-go-0", rested + frame / 2) && !shows("#rest-dock-0", rested + frame / 2));
+  assert.ok(!shows("#rest-dock-1", readAt + frame / 2) && !shows("#rest-dock-0", second - frame / 2));
+  assert.equal(reads("rest-clock", clockPlaces.rest, second + frame / 2), rest);
+  // What comes next opens the rest, and the phrase takes over for its middle.
+  assert.ok(shows("#rest-next-1", second + 1) && !shows("#rest-next-0", second + 1) && !shows("#rest-phrase-0", second + 1));
+  assert.ok(shows("#rest-phrase-0", second + sessionRest.opening + 1) && !shows("#rest-next-1", second + sessionRest.opening + 1));
+  assert.equal(sessionNext(1), session.open.name);
+  assert.equal(sessionNext(sets), session.closed[0]?.name);
 
   // The bar moves on from set to set and stops where the capture has it.
   const bar = score.tweens.filter((tween) => tween.target === "#bar-0").map((tween) => [tween.from.scaleX, tween.to.scaleX]);
@@ -96,10 +166,125 @@ test("a filmed session acts: its clock never stops, each set is logged once and 
   assert.throws(() => writeScore(plan, wide, formatOf(wide, "portrait"), { parts, scrolls: {}, stacks: {} }), /past motion\.spotlight\.layout/);
 });
 
+test("a recipe places a filmed session's moments on its track, and a second off the beat is seen but not heard", () => {
+  const filmed = (bpm: number) => {
+    const moments = { log: { beat: 8 }, cut: { beat: 12 }, rested: { beat: 16 }, read: { beat: 18 }, next: { beat: 20 } };
+    const { recipe } = parseRecipe({ lang: "es", formats: ["portrait"], tempo: { bpm }, scenes: [{ type: "spotlight", mockup: "space-session", duration: { beats: 28 }, moments }] });
+    assert.ok(recipe);
+    const { plan, errors } = planVideo(recipe, { grid: tempoGrid(bpm), fps: theme.fps });
+    assert.deepEqual(errors, []);
+    const scene = plan?.scenes[0];
+    assert.ok(plan && scene);
+    const score = writeScore(plan, theme, formatOf(theme, "portrait"), { parts: { [scene.id]: sessionParts() }, scrolls: {}, stacks: {} });
+    const heard = (sfx: string) => score.cues.filter((cue) => cue.sfx === sfx && cue.at > 0).map((cue) => cue.at).sort((one, other) => one - other);
+    return { marks: scene.marks, score, heard };
+  };
+
+  // At 120 a beat is half a second: the moments fall on whole seconds, and so does the rest's last one.
+  const even = filmed(120);
+  assert.deepEqual(even.marks, [4, 6, 8, 9, 10]);
+  assert.deepEqual(even.score.tweens.filter((tween) => tween.target === "#tint-0" || tween.target === "#tint-1").map((tween) => tween.at), [4, 10]);
+  // The cut, the rest over and the cut to the tally; then both sets and the one second the close shot counts.
+  assert.deepEqual(even.heard(theme.sound.cues.cut), [6, 8, 9]);
+  assert.deepEqual(even.heard(theme.sound.cues.log), [4, 7, 10]);
+
+  // At another tempo the same beats fall elsewhere, and the seconds of the rest fall off them: its number still beats, unheard.
+  const odd = filmed(97.92);
+  const frame = 1 / theme.fps;
+  odd.marks.forEach((at, index) => assert.ok(Math.abs(at - ([8, 12, 16, 18, 20][index] ?? 0) * (60 / 97.92)) <= frame / 2 + 1e-9, String(at)));
+  const [log = 0, , rested = 0, , next = 0] = odd.marks;
+  assert.deepEqual(odd.heard(theme.sound.cues.log), [log, next]);
+  const beats = odd.score.tweens.filter((tween) => tween.target === "#rest-beat-0" && tween.from.scale === 1).map((tween) => tween.at);
+  assert.deepEqual(beats.map((at) => Math.round(rested - at)), [2, 1]);
+});
+
+test("a pair comes up softly, hovers one phone against the other until it ends, and each phone acts with its own parts", () => {
+  const seconds = 10;
+  const { recipe, errors } = parseRecipe({ lang: "es", formats: ["portrait"], scenes: [{ type: "pair", tone: "chalk", title: ["Uno", "Dos"], body: "Tres.", phones: [{ mockup: "space-session" }, { meal: "rice-bowl" }], duration: seconds }] });
+  assert.deepEqual(errors, []);
+  assert.ok(recipe);
+  const { plan } = planVideo(recipe, { grid: noGrid, fps: theme.fps });
+  const scene = plan?.scenes[0];
+  assert.ok(plan && scene);
+
+  const meal = { feed: 1, camera: 1, shutter: 1, looking: 1, sweep: 1, spinner: 1, open: 1, found: 2, label: 3, card: 1, rows: 1 };
+  const parts: Record<string, Record<string, string[]>> = {
+    [scene.id]: { brand: ["#brand"], line: ["#line-0", "#line-1"], body: ["#body"] },
+    [`${scene.id}-i0`]: { ...sessionParts(), phone: ["#left"], float: ["#left-float"] },
+    [`${scene.id}-i1`]: { ...Object.fromEntries(Object.entries(meal).map(([name, count]) => [name, named(name, count)])), phone: ["#right"], float: ["#right-float"] },
+  };
+  const score = writeScore(plan, theme, formatOf(theme, "portrait"), { parts, scrolls: {}, stacks: {} });
+  const { pair } = theme.motion;
+  const frame = 1 / theme.fps;
+  const onFrame = (at: number) => Math.abs(at * theme.fps - Math.round(at * theme.fps)) < 1e-6;
+  const moves = (target: string, property: "opacity" | "y") => score.tweens.filter((tween) => tween.target === target && property in tween.to).sort((one, other) => one.at - other.at);
+  /** When a piece starts to surface: it fades in from nothing as it comes up into place, both from the same frame. */
+  const surfaces = (target: string, travel: number): number => {
+    const [fade, ...fades] = moves(target, "opacity");
+    const [rise, ...rises] = moves(target, "y");
+    assert.ok(fade && rise && fades.length === 0 && rises.length === 0, target);
+    assert.deepEqual([fade.from.opacity, fade.to.opacity, rise.from.y, rise.to.y], [0, 1, travel, 0], target);
+    assert.equal(fade.at, rise.at, target);
+    assert.ok(onFrame(fade.at), target);
+    return fade.at;
+  };
+
+  // After a breath of empty ground the copy comes up in reading order, and the left phone before the right one.
+  const copy = ["#brand", "#line-0", "#line-1", "#body"].map((target) => surfaces(target, pair.copy.travel));
+  assert.ok((copy[0] ?? 0) >= pair.wait - frame);
+  copy.slice(1).forEach((at, index) => assert.ok(at > (copy[index] ?? 0), `copy piece ${index + 1}`));
+  const [left = 0, right = 0] = ["#left", "#right"].map((target) => surfaces(target, pair.phone.travel));
+  assert.ok(Math.abs(right - left - pair.phone.every) < frame, `${left} ${right}`);
+
+  // They hover from the moment both stand to the last frame, without a gap or a jump, each a mirror of the other.
+  const [low = [], high = []] = ["#left-float", "#right-float"].map((target) => moves(target, "y"));
+  assert.ok(low.length > 1 && low.length === high.length);
+  assert.ok((low[0]?.at ?? 0) >= right + pair.phone.duration);
+  low.forEach((quarter, index) => {
+    const other = high[index];
+    assert.ok(other && other.at === quarter.at && other.duration === quarter.duration, `quarter ${index}`);
+    assert.ok(onFrame(quarter.at), `quarter ${index}`);
+    if (index > 0) {
+      const before = low[index - 1];
+      assert.ok(before && Math.abs(before.at + before.duration - quarter.at) < 1e-9 && before.to.y === quarter.from.y, `quarter ${index}`);
+    }
+    // One rises as much as the other comes down, and neither goes under where it was laid out.
+    for (const end of [quarter.from, quarter.to]) assert.ok(Number(end.y) <= 1e-9 && Number(end.y) >= -pair.float.travel - 1e-9);
+    assert.ok(Math.abs(Number(quarter.from.y) + Number(other.from.y) + pair.float.travel) < 1e-9, `quarter ${index}`);
+    assert.ok(Math.abs(Number(quarter.to.y) + Number(other.to.y) + pair.float.travel) < 1e-9, `quarter ${index}`);
+  });
+  assert.equal(Number(low[0]?.from.y), 0);
+  const last = low.at(-1);
+  assert.ok(last && Math.abs(last.at + last.duration - seconds) < 1e-9);
+
+  // The session has one set logged, and the meal is shot after it and answered a leg of the line later: each is heard.
+  const logs = named("tint", session.watched.length).flatMap((target) => score.tweens.filter((tween) => tween.target === target).map((tween) => tween.at));
+  assert.equal(logs.length, 1);
+  const turns = (target: string) => score.tweens.filter((tween) => tween.target === target && "visibility" in tween.to).map((tween) => [tween.at, tween.to.visibility]);
+  const shoot = Number(turns("#camera-0")[1]?.[0]);
+  const found = Number(turns("#looking-0")[1]?.[0]);
+  const [log = 0] = logs;
+  assert.ok(log > right + pair.phone.duration && shoot > log && Math.abs(found - shoot - pair.act.legs * mealMotion.sweep.leg) < frame && found < seconds - 2, `${log} ${shoot} ${found}`);
+  for (const at of [log, shoot, found]) assert.ok(onFrame(at), String(at));
+  const cuesOf = (sfx: string) => score.cues.filter((cue) => cue.sfx === sfx).map((cue) => cue.at);
+  assert.ok(cuesOf(theme.sound.cues.log).includes(log) && cuesOf(theme.sound.cues.shutter).includes(shoot) && cuesOf(theme.sound.cues.found).includes(found));
+  // The arrivals and the hover are silent: nothing is heard before the first set.
+  assert.ok(score.cues.every((cue) => cue.at >= log));
+
+  // Every format hears and checks the same moments, and nothing moves after the scene has left.
+  const square = writeScore(plan, theme, formatOf(theme, "square"), { parts, scrolls: {}, stacks: {} });
+  assert.deepEqual(square.keys, score.keys);
+  assert.deepEqual(square.cues, score.cues);
+  for (const tween of score.tweens) assert.ok(tween.at >= 0 && tween.at + tween.duration <= seconds + 1e-9, tween.target);
+});
+
 test("a tween must say where it starts, and may only move what the renderer can seek", () => {
   const score = new Score();
   assert.throws(() => score.tween("#a", 0, 1, {}, { opacity: 1 }), /no starting opacity/);
   assert.throws(() => score.tween("#a", 0, 1, { width: 0 } as never, { width: 10 } as never), /not a property/);
+  // A timeline takes the point a target turns about at once: one that changed would make the target jump, so it may only be stated.
+  assert.throws(() => score.tween("#a", 0, 1, { rotation: 0, transformOrigin: "0% 0%" }, { rotation: 9, transformOrigin: "50% 50%" }), /moves its transformOrigin/);
+  score.tween("#a", 0, 1, { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, transformOrigin: "0% 50%" });
 });
 
 test("compiled CSS loses everything that would move without the timeline", () => {

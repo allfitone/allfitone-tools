@@ -8,6 +8,7 @@
 
 import { MotionKit } from "../motion/kit.ts";
 import { Score } from "../motion/score.ts";
+import { beatAt, beatTime } from "../recipe/clock.ts";
 import type { Plan, PlannedScene } from "../recipe/plan.ts";
 import { captionMotion, overlayMotion, sceneMotions } from "../scenes/motion.ts";
 import type { Frozen } from "../stage/input.ts";
@@ -61,6 +62,7 @@ export function writeScore(plan: Plan, theme: Theme, format: Format, { parts, sc
       kit: sceneKit,
       format,
       lang: plan.lang,
+      beat: (at) => (plan.grid.source === "none" ? at : beatTime(plan.grid, Math.round(beatAt(plan.grid, at)))),
       parts: (name, item) => partsOf(item === undefined ? planned.id : `${planned.id}-i${item}`, name),
       scrolls,
       stacks,
