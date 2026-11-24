@@ -1,0 +1,15 @@
+{
+  "lang": "es",
+  "formats": ["portrait", "vertical", "square"],
+  "cover": 9.9,
+  "scenes": [
+    {
+      "type": "pair",
+      "tone": "chalk",
+      "title": ["Registra tu entreno.", "Fotografía tu comida."],
+      "body": "Allfit Space cuenta tus series y calcula las calorías de tu plato con IA.",
+      "phones": [{ "mockup": "space-session" }, { "meal": "fries-beef-guacamole" }],
+      "duration": 10
+    }
+  ]
+}
