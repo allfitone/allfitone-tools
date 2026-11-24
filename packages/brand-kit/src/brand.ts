@@ -5,7 +5,7 @@
  * system version is pinned in one `package.json`. Nothing is redrawn: these are re-exports.
  */
 
-export { BrandLockup, BrandLogo, ProductWordmark } from "@allfitone/react/brand";
+export { BrandLockup, BrandLogo, ProductWordmark, brandColors, brandDimensions, brandGeometry } from "@allfitone/react/brand";
 export { FoundationIcon } from "@allfitone/react/icons";
 export { cn } from "@allfitone/react/lib/utils";
 

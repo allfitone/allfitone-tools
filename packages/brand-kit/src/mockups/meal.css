@@ -1,0 +1,127 @@
+/*
+ * The live meal screen of Allfit Space (`meal.tsx`).
+ *
+ * Every length is the app's own, in its points: `--pt` is one of them at the size the
+ * screen is drawn. Edges that the app draws as borders are shadows here with their room as
+ * padding: a border is snapped to whole pixels and would move what is inside. The three
+ * moments of the screen lie one over the other; what does not stand at the start is hidden
+ * here, for a tool to bring in.
+ */
+
+.meal { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; }
+.meal-page {
+  --pt: calc(100cqw / 402);
+  --cap: calc(100cqw / 720);
+  position: absolute; inset: 0; overflow: hidden; background: var(--afo-color-background-canvas); color: var(--afo-color-text-primary); font-family: var(--afo-font-family-body); text-align: left;
+}
+.meal-page, .meal-page * { box-sizing: border-box; }
+.meal-page p { margin: 0; }
+.meal-page i { display: block; font-style: normal; }
+.meal-page svg { display: block; flex: none; width: calc(var(--pt) * var(--s)); height: calc(var(--pt) * var(--s)); }
+
+/* The app's type roles and sizes. */
+.meal-control { font-weight: var(--afo-font-weight-extrabold); line-height: var(--afo-line-height-compact); white-space: nowrap; }
+.meal-body { font-weight: var(--afo-font-weight-regular); line-height: var(--afo-line-height-body); white-space: nowrap; }
+.meal-display { font-family: var(--afo-font-family-display); font-weight: var(--afo-font-weight-bold); line-height: var(--afo-line-height-display); letter-spacing: 0.01em; }
+.meal-poster { font-family: var(--afo-font-family-display); font-style: italic; font-weight: var(--afo-font-weight-extrabold); line-height: var(--afo-line-height-display-tight); letter-spacing: 0.01em; white-space: nowrap; }
+.meal-poster .meal-body { font-family: var(--afo-font-family-body); font-style: normal; letter-spacing: 0; }
+.meal-page [data-size="2xs"] { font-size: calc(var(--pt) * 10); }
+.meal-page [data-size="xs"] { font-size: calc(var(--pt) * 12); }
+.meal-page [data-size="sm"] { font-size: calc(var(--pt) * 14); }
+.meal-page [data-size="md"] { font-size: calc(var(--pt) * 16); }
+.meal-page [data-size="xl"] { font-size: calc(var(--pt) * 20); }
+.meal-page [data-size="5xl"] { font-size: calc(var(--pt) * 48); }
+.meal-secondary { color: var(--afo-color-text-secondary); }
+.meal-muted { color: var(--afo-color-text-muted); }
+.meal-accent { color: var(--afo-color-text-accent); }
+.meal-line { overflow: hidden; text-overflow: ellipsis; }
+
+/* What the camera sees, then the photo: it fills the screen, cut to it from the middle. */
+.meal-feed { position: absolute; inset: 0; }
+.meal-feed img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.meal-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--afo-color-background-canvas) 20%, transparent); }
+
+/* What the device draws: the session capture's status bar, of which only the light glyphs show. */
+.meal-crop { position: absolute; left: calc(var(--cap) * var(--x)); top: calc(var(--cap) * var(--y)); width: calc(var(--cap) * var(--w)); height: calc(var(--cap) * var(--h)); background: var(--meal-status) calc(var(--cap) * var(--x) * -1) calc(var(--cap) * var(--y) * -1) / 100cqw auto no-repeat; mix-blend-mode: lighten; }
+/* The clock at another hour than the capture's, in the screen's own face: the system's is not ours to ship. */
+.meal-clock { position: absolute; left: calc(var(--cap) * var(--x)); top: calc(var(--cap) * var(--y)); display: grid; width: calc(var(--cap) * var(--w)); height: calc(var(--cap) * var(--h)); place-items: center; font-size: calc(var(--pt) * 17); font-weight: var(--afo-font-weight-bold); line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
+.meal-island { position: absolute; left: calc(var(--pt) * 138.5); top: calc(var(--pt) * 14.4); width: calc(var(--pt) * 125); height: calc(var(--pt) * 36); border-radius: calc(var(--pt) * 18); background: black; }
+
+/* The design system's glass chip: its fill, its hairline and the sheen along its top. */
+.meal-chip {
+  border-radius: 9999px; background: var(--afo-material-chip-fill);
+  box-shadow: inset 0 0 0 calc(var(--pt) * 0.34) var(--afo-material-chip-border), inset 0 calc(var(--pt) * 0.67) 0 color-mix(in srgb, var(--afo-color-text-primary) 10%, transparent);
+  backdrop-filter: blur(calc(var(--pt) * 26)) saturate(var(--afo-material-chip-saturate));
+}
+.meal-round { display: grid; flex: none; width: calc(var(--pt) * 44); height: calc(var(--pt) * 44); place-items: center; border-radius: 50%; background: var(--afo-color-background-surface); box-shadow: inset 0 0 0 calc(var(--pt) * 1) var(--afo-color-border-subtle); color: var(--afo-color-icon-primary); }
+.meal-round > * { grid-area: 1 / 1; }
+
+.meal-header { position: absolute; top: 0; right: 0; left: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--pt) * 70) calc(var(--pt) * 20) 0; }
+.meal-header-space { flex: none; width: calc(var(--pt) * 44); }
+.meal-pill { display: flex; align-items: center; gap: calc(var(--pt) * 8); padding: calc(var(--pt) * 10) calc(var(--pt) * 16); }
+.meal-pill svg:last-child { color: var(--afo-color-icon-secondary); }
+
+/* A moment of the screen has no box of its own: its pieces stand on the page. */
+.meal-layer { position: static; }
+.meal-page [data-part="looking"], .meal-page [data-part="found"] { visibility: hidden; }
+
+.meal-hint { position: absolute; top: calc(var(--pt) * 130); left: 50%; padding: calc(var(--pt) * 7) calc(var(--pt) * 14); translate: -50% 0; }
+.meal-corners { position: absolute; top: calc(var(--pt) * 180); right: calc(var(--pt) * 40); left: calc(var(--pt) * 40); height: calc(var(--pt) * 420); }
+.meal-corners i { position: absolute; width: calc(var(--pt) * 28); height: calc(var(--pt) * 28); border: 0 solid var(--afo-color-icon-accent); }
+.meal-corners [data-corner="top-left"] { top: 0; left: 0; border-top-width: calc(var(--pt) * 3); border-left-width: calc(var(--pt) * 3); border-top-left-radius: calc(var(--pt) * 10); }
+.meal-corners [data-corner="top-right"] { top: 0; right: 0; border-top-width: calc(var(--pt) * 3); border-right-width: calc(var(--pt) * 3); border-top-right-radius: calc(var(--pt) * 10); }
+.meal-corners [data-corner="bottom-left"] { bottom: 0; left: 0; border-bottom-width: calc(var(--pt) * 3); border-left-width: calc(var(--pt) * 3); border-bottom-left-radius: calc(var(--pt) * 10); }
+.meal-corners [data-corner="bottom-right"] { right: 0; bottom: 0; border-right-width: calc(var(--pt) * 3); border-bottom-width: calc(var(--pt) * 3); border-bottom-right-radius: calc(var(--pt) * 10); }
+
+.meal-bottom { position: absolute; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; gap: calc(var(--pt) * 18); padding: 0 calc(var(--pt) * 24) calc(var(--pt) * 44); }
+.meal-shutter-row { display: flex; align-items: center; justify-content: space-between; }
+.meal-shutter { display: grid; width: calc(var(--pt) * 78); height: calc(var(--pt) * 78); place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--pt) * 4) var(--afo-color-text-primary); }
+.meal-shutter-core { width: calc(var(--pt) * 62); height: calc(var(--pt) * 62); border-radius: 50%; background: var(--afo-color-text-primary); }
+.meal-tabs { display: flex; justify-content: center; gap: calc(var(--pt) * 28); }
+.meal-tab { display: flex; flex-direction: column; align-items: center; gap: calc(var(--pt) * 4); padding: 0 calc(var(--pt) * 4); color: var(--afo-color-text-secondary); }
+.meal-tab i { width: calc(var(--pt) * 5); height: calc(var(--pt) * 5); border-radius: 50%; }
+.meal-tab[data-active] { color: var(--afo-color-status-warning); }
+.meal-tab[data-active] i { background: var(--afo-color-status-warning); }
+
+/* The sweep is a line on a sheet the size of the screen: the sheet travels, which a renderer can play. */
+.meal-sweep { position: absolute; inset: 0; }
+.meal-sweep i { position: absolute; top: 18%; right: 0; left: 0; height: calc(var(--pt) * 3); background: var(--afo-color-icon-accent); box-shadow: 0 0 calc(var(--pt) * 18) color-mix(in srgb, var(--afo-color-icon-accent) 90%, transparent); }
+.meal-foot { position: absolute; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--pt) * 22); padding-bottom: calc(var(--pt) * 58); }
+.meal-wait { display: flex; align-items: center; gap: calc(var(--pt) * 10); padding: calc(var(--pt) * 12) calc(var(--pt) * 18); }
+.meal-spinner { position: relative; flex: none; width: calc(var(--pt) * 20); height: calc(var(--pt) * 20); }
+.meal-spinner i { position: absolute; inset: 0; }
+.meal-spinner i::before { position: absolute; top: calc(var(--pt) * 1); left: 50%; width: calc(var(--pt) * 2.2); height: calc(var(--pt) * 5.6); margin-left: calc(var(--pt) * -1.1); border-radius: calc(var(--pt) * 1.1); background: var(--afo-color-icon-accent); content: ""; }
+
+/* The review: a label on each food, and the meal on a card. */
+.meal-labels { position: absolute; top: calc(var(--pt) * var(--y)); left: calc(var(--pt) * var(--x)); width: calc(var(--pt) * var(--w)); height: calc(var(--pt) * var(--h)); }
+.meal-label { position: absolute; top: calc(var(--pt) * var(--y)); left: calc(var(--pt) * var(--x)); max-width: calc(var(--pt) * 200); opacity: 0; }
+.meal-label-chip { display: flex; max-width: calc(var(--pt) * 200); align-items: center; gap: calc(var(--pt) * 8); padding: calc(var(--pt) * 6) calc(var(--pt) * 12) calc(var(--pt) * 6) calc(var(--pt) * 6); box-shadow: inset 0 0 0 calc(var(--pt) * 1) color-mix(in srgb, var(--afo-color-status-warning) 60%, transparent); }
+.meal-label-text { min-width: 0; }
+.meal-tile { display: grid; flex: none; width: calc(var(--pt) * var(--tile)); height: calc(var(--pt) * var(--tile)); place-items: center; border-radius: calc(var(--pt) * var(--tile) * 0.3); background: color-mix(in srgb, var(--afo-color-icon-secondary) 15%, transparent); color: var(--afo-color-icon-secondary); }
+
+.meal-card {
+  position: absolute; right: 0; bottom: 0; left: 0; display: flex; max-height: 58%; flex-direction: column; gap: calc(var(--pt) * 10); padding: calc(var(--pt) * 11) calc(var(--pt) * 21) calc(var(--pt) * 47);
+  border-radius: calc(var(--pt) * 28) calc(var(--pt) * 28) 0 0; background: var(--afo-color-background-canvas); box-shadow: inset 0 0 0 calc(var(--pt) * 1) var(--afo-color-border-subtle); opacity: 0;
+}
+.meal-grabber { align-self: center; width: calc(var(--pt) * 40); height: calc(var(--pt) * 4); border-radius: calc(var(--pt) * 2); background: var(--afo-color-border-default); }
+.meal-total { display: flex; align-items: flex-end; gap: calc(var(--pt) * 8); }
+.meal-total .meal-display { padding-top: calc(var(--pt) * 9); }
+.meal-total-unit { display: flex; flex-direction: column; gap: calc(var(--pt) * 2); padding-bottom: calc(var(--pt) * 8); }
+.meal-bar { display: flex; gap: calc(var(--pt) * 4); }
+.meal-bar i { flex-basis: 0; height: calc(var(--pt) * 6); border-radius: calc(var(--pt) * 3); }
+.meal-page [data-macro="protein"] { background: var(--afo-color-icon-accent); }
+.meal-page [data-macro="carbohydrates"] { background: var(--afo-color-status-warning); }
+.meal-page [data-macro="fat"] { background: var(--afo-color-discipline-rhythm); }
+.meal-legend { display: flex; gap: calc(var(--pt) * 16); }
+.meal-legend-item { display: flex; align-items: center; gap: calc(var(--pt) * 5); }
+.meal-legend-item i { width: calc(var(--pt) * 8); height: calc(var(--pt) * 8); border-radius: calc(var(--pt) * 2); }
+
+/* The app's list scrolls inside the card: it takes the room the card has left, and the rest waits under its edge. */
+.meal-list { min-height: 0; overflow: hidden; }
+.meal-row { display: flex; align-items: center; gap: calc(var(--pt) * 12); padding: calc(var(--pt) * 10) 0; box-shadow: 0 calc(var(--pt) * 0.34) 0 var(--afo-color-border-subtle); }
+.meal-row-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: calc(var(--pt) * 4); }
+.meal-row-chips { display: flex; gap: calc(var(--pt) * 6); }
+.meal-portion { display: flex; align-items: center; gap: calc(var(--pt) * 4); padding: calc(var(--pt) * 3) calc(var(--pt) * 8); border-radius: 999px; background: var(--afo-color-background-surface-muted); color: var(--afo-color-icon-secondary); }
+.meal-badge { background: color-mix(in srgb, var(--afo-color-status-warning) 15%, transparent); color: var(--afo-color-status-warning); }
+.meal-add { display: flex; align-items: center; justify-content: center; gap: calc(var(--pt) * 6); padding: calc(var(--pt) * 12) 0; }
+.meal-save { display: flex; height: calc(var(--pt) * 44); flex: none; align-items: center; justify-content: center; gap: calc(var(--pt) * 8); border-radius: 9999px; background: var(--afo-gradient-signal); color: var(--afo-color-action-on-primary); }

@@ -8,17 +8,26 @@
  * the exercise pictures) is shown through windows on the capture.
  *
  * Without `watch` it stands where the capture does. With it, the screen is drawn as it was
- * that many seconds earlier, and `data-part` names what a tool moves to play them: `clock`
- * (one value per second, stacked), `halo`, `volume` and `count` (one value per state,
- * stacked), `bar`, and for each set logged while watched `tick-off`, `tick-on`, `ring`,
- * `tint`, `ground` (a cell's own ground) and `dim` (what the app dims once logged).
+ * before the sets it has waiting were logged, and `data-part` names what a tool moves to
+ * play them: `clock` (the digits of each place, stacked), `halo`, `volume` and `count` (one
+ * value per state, stacked), `bar`, and for each set logged while watched `tick-off`,
+ * `tick-on`, `ring`, `tint`, `ground` (a cell's own ground) and `dim` (what the app dims
+ * once logged).
+ *
+ * Watched, it also holds the rest a logged set starts, which the app's bar counts under the
+ * list (`rest-bar.tsx`). There is no capture of it, so it is checked against the source
+ * alone. The bar is drawn twice, counting and over, each in its `rest-dock`, which ends the
+ * list where the bar begins as the app's layout does: `rest-bar` is the bar itself,
+ * `rest-clock` the digits of what is left and `rest-beat` what holds them, `arc` the two
+ * halves of the ring and `cap` its moving end, `rest-next` and `rest-go` what comes next
+ * after each set (counting, and over) and `rest-phrase` the line in between.
  */
 
 import type { CSSProperties } from "react";
 
 import { FoundationIcon } from "../brand.ts";
 import { captures } from "./captures.ts";
-import { session, sessionAfter, sessionClock } from "./session.ts";
+import { clockLabel, clockPlaces, placeDigits, session, sessionAfter, sessionNext } from "./session.ts";
 
 type IconName = Parameters<typeof FoundationIcon>[0]["name"];
 
@@ -142,11 +151,100 @@ function Exercise({ name, summary, picture, open = false, waiting = [] }: { name
   );
 }
 
-export function SessionScreen({ watch }: { watch?: number }) {
-  const watched = watch !== undefined;
+/** A clock a tool can set to any time: each place is a stack of its digits, all hidden until one is shown. */
+function Clock({ places, part }: { places: number; part: string }) {
+  return (
+    <>
+      {Array.from({ length: places }, (_, place) => {
+        const fromLast = places - 1 - place;
+        return (
+          <span key={place} className="session-clock-place">
+            {fromLast === 1 && <span>:</span>}
+            <span className="session-stack" data-turn="digit">
+              {Array.from({ length: placeDigits(fromLast) }, (_, digit) => (
+                <span key={digit} data-part={part}>
+                  {digit}
+                </span>
+              ))}
+            </span>
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/** The app's rest bar under the list: counting down, or just over. */
+function Rest({ over }: { over: boolean }) {
+  const rests = session.watched.map((_, index) => `Sigue con ${sessionNext(index + 1)}`);
+  return (
+    <div className="session-dock" data-part="rest-dock">
+      <span className="session-dock-ground" />
+      <div className="session-bar" data-part="rest-bar">
+        <div className="session-ring" data-over={over ? "" : undefined}>
+          <span className="session-ring-track" />
+          {over ? (
+            <>
+              <span className="session-ring-whole" />
+              <Icon name="check" size={20} />
+            </>
+          ) : (
+            <>
+              <span className="session-ring-half" data-side="right">
+                <span className="session-ring-arc" data-part="arc" />
+              </span>
+              <span className="session-ring-half" data-side="left">
+                <span className="session-ring-arc" data-part="arc" />
+              </span>
+              <span className="session-ring-cap" />
+              <span className="session-ring-cap" data-part="cap" />
+              <span className="session-ring-left session-data" data-size="lg" data-part="rest-beat">
+                <Clock places={clockPlaces.rest} part="rest-clock" />
+              </span>
+            </>
+          )}
+        </div>
+        <div className="session-bar-body">
+          <div className="session-bar-words">
+            <span className="session-eyebrow session-muted" data-size="xs">
+              {over ? "¡A DARLE!" : "DESCANSO"}
+            </span>
+            <div className="session-bar-slot">
+              {rests.map((line, index) => (
+                <span key={index} className="session-control" data-size="sm" data-part={over ? "rest-go" : "rest-next"}>
+                  {line}
+                </span>
+              ))}
+              {!over && (
+                <span className="session-body-text session-bar-phrase" data-size="sm" data-part="rest-phrase">
+                  {session.phrase}
+                </span>
+              )}
+            </div>
+          </div>
+          {!over && (
+            <div className="session-bar-actions">
+              {["−15", "+15"].map((nudge) => (
+                <span key={nudge} className="session-bar-nudge session-control" data-size="sm">
+                  {nudge}
+                </span>
+              ))}
+              <span className="session-bar-skip session-control" data-size="sm">
+                Saltar
+                <Icon name="forward" size={14} />
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SessionScreen({ watch = false }: { watch?: boolean }) {
+  const watched = watch;
   // Watched, the screen holds every value it will show; alone, only where it ends.
   const states = watched ? session.watched.map((_, index) => sessionAfter(index)).concat(sessionAfter(session.watched.length)) : [sessionAfter(session.watched.length)];
-  const clocks = watched ? Array.from({ length: Math.max(1, watch) }, (_, index) => sessionClock(Math.max(1, watch) - 1 - index)) : [sessionClock(0)];
   const first = states[0] ?? sessionAfter(0);
 
   return (
@@ -183,12 +281,8 @@ export function SessionScreen({ watch }: { watch?: number }) {
                     EN CURSO
                   </span>
                 </div>
-                <div className="session-stack session-data" data-turn="step" data-size="3xl">
-                  {clocks.map((text, index) => (
-                    <span key={index} data-part="clock">
-                      {text}
-                    </span>
-                  ))}
+                <div className="session-board-time session-data" data-size="3xl">
+                  {watched ? <Clock places={clockPlaces.session} part="clock" /> : clockLabel(session.seconds)}
                 </div>
               </div>
               <div className="session-board-side">
@@ -239,6 +333,12 @@ export function SessionScreen({ watch }: { watch?: number }) {
             ))}
           </div>
         </div>
+        {watched && (
+          <>
+            <Rest over={false} />
+            <Rest over />
+          </>
+        )}
       </div>
     </div>
   );

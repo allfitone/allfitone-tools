@@ -11,7 +11,8 @@
  * `data-part` names the pieces a tool can address on their own: `head`, `row`, `mark`,
  * `panel`, and `focus` for the one thing the object is there to show. On the phone the
  * focus is a box over the capture, which cannot be taken apart. A screen that has to act
- * is drawn live instead (`session.tsx`), and names its own parts.
+ * is drawn live instead (`session.tsx`, `meal.tsx`, `progress.tsx`, `opening.tsx`), and
+ * names its own parts.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -21,12 +22,16 @@ import { BrandLogo, FoundationIcon, ProductWordmark, cn } from "../brand.ts";
 import { exerciseTarget } from "./data.ts";
 import type { MockupCopy } from "./data.ts";
 import { captures } from "./captures.ts";
+import { MealScreen } from "./meal.tsx";
+import { OpeningScreen } from "./opening.tsx";
+import type { Meal } from "./meal.ts";
+import { ProgressScreen } from "./progress.tsx";
 import { captureSize, screenFocus } from "./screens.ts";
 import type { Box, SpaceScreen } from "./screens.ts";
 import { SessionScreen } from "./session.tsx";
 
 /** The screens that can be drawn live. The others are their captures. */
-const liveScreens: Partial<Record<SpaceScreen, (props: { watch: number }) => ReactNode>> = { session: SessionScreen };
+const liveScreens: Partial<Record<SpaceScreen, (props: { watch: boolean }) => ReactNode>> = { session: SessionScreen };
 
 /** Places a box given in the capture's pixels. */
 function at(box: Box): CSSProperties {
@@ -52,11 +57,11 @@ export function PhoneFrame({ pending = false, children }: { pending?: boolean; c
 /**
  * The Allfit Space phone with one screen of the app on it. With `audit`, the screen's focus
  * is a piece the audit watches, so no copy may lie over it. With `watch`, a screen that can
- * be drawn live is, as it was that many seconds before its capture, for a tool to play
- * them. Its children are laid over the screen, inside it.
+ * be drawn live is, as it was before what it has waiting happened, for a tool to play it.
+ * Its children are laid over the screen, inside it.
  */
-export function SpacePhone({ screen, audit = false, watch, children }: { screen: SpaceScreen; audit?: boolean; watch?: number; children?: ReactNode }) {
-  const Live = watch === undefined ? undefined : liveScreens[screen];
+export function SpacePhone({ screen, audit = false, watch = false, children }: { screen: SpaceScreen; audit?: boolean; watch?: boolean; children?: ReactNode }) {
+  const Live = watch ? liveScreens[screen] : undefined;
   const image = useRef<HTMLImageElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -67,8 +72,43 @@ export function SpacePhone({ screen, audit = false, watch, children }: { screen:
 
   return (
     <PhoneFrame pending={!ready && !Live}>
-      {Live && watch !== undefined ? <Live watch={watch} /> : <img ref={image} src={captures[screen]} alt="" width={captureSize.width} height={captureSize.height} onLoad={() => setReady(true)} />}
+      {Live ? <Live watch /> : <img ref={image} src={captures[screen]} alt="" width={captureSize.width} height={captureSize.height} onLoad={() => setReady(true)} />}
       <span className="phone-part" data-part="focus" data-audit={audit ? "mockup focus" : undefined} style={at(screenFocus[screen])} />
+      {children}
+    </PhoneFrame>
+  );
+}
+
+/** The Allfit Space phone taking a meal from a photo, drawn live, at an hour if one is given. Its children are laid over the screen, inside it. */
+export function MealPhone({ meal, hour, children }: { meal: Meal; hour?: string | undefined; children?: ReactNode }) {
+  return (
+    <PhoneFrame>
+      <MealScreen meal={meal} hour={hour} />
+      {children}
+    </PhoneFrame>
+  );
+}
+
+/**
+ * The Allfit Space phone on the top of «Progreso», drawn live. With `watch`, as it was
+ * before the week's line ran, for a tool to play it. Only the top of the screen is drawn
+ * (`progress.tsx`): it is for a lens that stays on the chart. Its children are laid over
+ * the screen, inside it.
+ */
+export function ProgressPhone({ watch = false, children }: { watch?: boolean; children?: ReactNode }) {
+  return (
+    <PhoneFrame>
+      <ProgressScreen watch={watch} />
+      {children}
+    </PhoneFrame>
+  );
+}
+
+/** The phone as Allfit Space opens: its mark fills, and the product's name comes up under it. */
+export function OpeningPhone({ watch = false, children }: { watch?: boolean; children?: ReactNode }) {
+  return (
+    <PhoneFrame>
+      <OpeningScreen watch={watch} />
       {children}
     </PhoneFrame>
   );

@@ -7,6 +7,9 @@
  */
 
 @import "./session.css";
+@import "./meal.css";
+@import "./progress.css";
+@import "./opening.css";
 
 .phone,
 .studio-shell,

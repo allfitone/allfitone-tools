@@ -1,0 +1,46 @@
+/*
+ * The live opening screen of Allfit Space (`opening.tsx`).
+ *
+ * Every length is the app's own, in its points: `--pt` is one of them at the size the
+ * screen is drawn. The liquid is laid out in shares of the mark's box, which are the
+ * units the mark is drawn in, so it is the same at any size. Watched, the screen stands as
+ * it opens; what the fill brings is hidden here, for a tool to bring in.
+ */
+
+.opening { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; }
+.opening-page {
+  --pt: calc(100cqw / 402);
+  --cap: calc(100cqw / 720);
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: var(--afo-color-background-canvas); color: var(--afo-color-text-primary);
+}
+.opening-page, .opening-page * { box-sizing: border-box; }
+.opening-page p { margin: 0; white-space: nowrap; }
+.opening-page i { display: block; }
+
+/* What the device draws: the session capture's status bar, of which only the light glyphs show. */
+.opening-crop { position: absolute; left: calc(var(--cap) * var(--x)); top: calc(var(--cap) * var(--y)); width: calc(var(--cap) * var(--w)); height: calc(var(--cap) * var(--h)); background: var(--opening-status) calc(var(--cap) * var(--x) * -1) calc(var(--cap) * var(--y) * -1) / 100cqw auto no-repeat; mix-blend-mode: lighten; }
+.opening-island { position: absolute; left: calc(var(--pt) * 138.5); top: calc(var(--pt) * 14.4); width: calc(var(--pt) * 125); height: calc(var(--pt) * 36); border-radius: calc(var(--pt) * 18); background: black; }
+
+/* The mark and the name under it stand a little over the middle of the screen. */
+.opening-core { display: flex; flex-direction: column; align-items: center; gap: calc(var(--pt) * 14); margin-top: calc(var(--pt) * -30); }
+
+/* The empty mark: a breath of its colour and its edge. */
+.opening-mark { position: relative; width: calc(var(--pt) * var(--w)); height: calc(var(--pt) * var(--h)); color: var(--opening-cyan); }
+.opening-mark > svg { display: block; width: 100%; height: 100%; }
+.opening-mark [data-mark="body"] { fill: currentColor; opacity: 0.16; }
+.opening-mark [data-mark="edge"] { fill: none; stroke: currentColor; stroke-width: 10; opacity: 0.4; }
+
+/* The liquid, clipped to the mark: two sheets of crests over a body that reaches well under the mark's foot. */
+.opening-fill { position: absolute; inset: 0; mask: var(--opening-shape) center / 100% 100% no-repeat; }
+.opening-level { position: absolute; inset: 0; }
+.opening-crest { position: absolute; top: 0; left: calc((var(--periods) - 1) * -50%); width: calc(var(--periods) * 100%); height: calc(var(--deep) * 100%); fill: currentColor; opacity: var(--show); }
+.opening-body { position: absolute; top: calc(var(--under) * 100%); left: 0; width: 100%; height: 200%; background: currentColor; }
+
+/* The product's name: the display role at its 4xl, set wide so it reads as the mark's companion. The padding is the room the app gives its capitals. */
+.opening-name { padding-top: calc(var(--pt) * 7); font-family: var(--afo-font-family-display); font-weight: var(--afo-font-weight-bold); font-size: calc(var(--pt) * 36); line-height: var(--afo-line-height-display); letter-spacing: calc(var(--pt) * 9); text-transform: uppercase; }
+.opening-powered { position: absolute; right: 0; bottom: calc(var(--pt) * 50); left: 0; color: var(--afo-color-text-muted); font-family: var(--afo-font-family-body); font-weight: var(--afo-font-weight-regular); font-size: calc(var(--pt) * 12); line-height: var(--afo-line-height-body); text-align: center; }
+
+/* As the app opens: the mark is empty, and neither line has come. */
+.opening-page[data-watch] .opening-level,
+.opening-page[data-watch] .opening-name,
+.opening-page[data-watch] .opening-powered { opacity: 0; }

@@ -1,0 +1,113 @@
+/*
+ * The live «Progreso» screen of Allfit Space (`progress.tsx`).
+ *
+ * Every length is the app's own, in its points: `--pt` is one of them at the size the
+ * screen is drawn. Edges that the app draws as borders are shadows here with their room as
+ * padding: a border is snapped to whole pixels and would move what is inside. Watched, the
+ * screen stands as it was before the line ran; what the line brings is hidden here, for a
+ * tool to bring in.
+ */
+
+.progress { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; }
+.progress-page {
+  --pt: calc(100cqw / 402);
+  --cap: calc(100cqw / 720);
+  position: absolute; inset: 0; overflow: hidden; background: var(--afo-color-background-canvas); color: var(--afo-color-text-primary); font-family: var(--afo-font-family-body); text-align: left;
+}
+.progress-page, .progress-page * { box-sizing: border-box; }
+.progress-page p { margin: 0; }
+.progress-page i { display: block; font-style: normal; }
+.progress-page svg { display: block; flex: none; width: calc(var(--pt) * var(--s)); height: calc(var(--pt) * var(--s)); }
+
+/* The app's type roles and sizes. */
+.progress-control { font-weight: var(--afo-font-weight-extrabold); line-height: var(--afo-line-height-compact); white-space: nowrap; }
+.progress-body { font-weight: var(--afo-font-weight-regular); line-height: var(--afo-line-height-body); white-space: nowrap; }
+.progress-display { font-family: var(--afo-font-family-display); font-weight: var(--afo-font-weight-bold); font-variant-numeric: tabular-nums; line-height: var(--afo-line-height-display); letter-spacing: 0.01em; white-space: nowrap; }
+.progress-poster { font-family: var(--afo-font-family-display); font-style: italic; font-weight: var(--afo-font-weight-extrabold); line-height: var(--afo-line-height-display-tight); letter-spacing: 0.01em; white-space: nowrap; }
+.progress-page [data-size="2xs"] { font-size: calc(var(--pt) * 10); }
+.progress-page [data-size="xs"] { font-size: calc(var(--pt) * 12); }
+.progress-page [data-size="sm"] { font-size: calc(var(--pt) * 14); }
+.progress-page [data-size="md"] { font-size: calc(var(--pt) * 16); }
+.progress-page [data-size="lg"] { font-size: calc(var(--pt) * 18); }
+.progress-page [data-size="xl"] { font-size: calc(var(--pt) * 20); }
+.progress-page [data-size="2xl"] { font-size: calc(var(--pt) * 24); }
+.progress-page [data-size="6xl"] { font-size: calc(var(--pt) * 64); }
+.progress-secondary { color: var(--afo-color-text-secondary); }
+.progress-muted { color: var(--afo-color-text-muted); }
+.progress-accent { color: var(--afo-color-text-accent); }
+.progress-eyebrow { letter-spacing: 0.12em; text-transform: uppercase; }
+.progress-page [data-tone="strength"] { color: var(--afo-color-discipline-strength); stroke: var(--afo-color-discipline-strength); }
+.progress-page [data-tone="high-intensity"] { color: var(--afo-color-discipline-high-intensity); stroke: var(--afo-color-discipline-high-intensity); }
+.progress-page [data-tone="rhythm"] { color: var(--afo-color-discipline-rhythm); stroke: var(--afo-color-discipline-rhythm); }
+
+/* What the device draws: the session capture's status bar, of which only the light glyphs show. */
+.progress-crop { position: absolute; left: calc(var(--cap) * var(--x)); top: calc(var(--cap) * var(--y)); width: calc(var(--cap) * var(--w)); height: calc(var(--cap) * var(--h)); background: var(--progress-status) calc(var(--cap) * var(--x) * -1) calc(var(--cap) * var(--y) * -1) / 100cqw auto no-repeat; mix-blend-mode: lighten; }
+.progress-island { position: absolute; left: calc(var(--pt) * 138.5); top: calc(var(--pt) * 14.4); width: calc(var(--pt) * 125); height: calc(var(--pt) * 36); border-radius: calc(var(--pt) * 18); background: black; }
+
+/* Header */
+.progress-header { position: absolute; top: calc(var(--pt) * 62); right: 0; left: 0; display: flex; align-items: center; padding: calc(var(--pt) * 8) calc(var(--pt) * 16); }
+.progress-title { flex: 1; text-align: center; }
+.progress-round { display: grid; flex: none; width: calc(var(--pt) * 44); height: calc(var(--pt) * 44); place-items: center; border-radius: 50%; background: var(--afo-color-background-surface); box-shadow: inset 0 0 0 calc(var(--pt) * 1) var(--afo-color-border-subtle); color: var(--afo-color-icon-primary); }
+
+.progress-content { position: absolute; top: calc(var(--pt) * 122); right: 0; left: 0; display: flex; flex-direction: column; gap: calc(var(--pt) * 16); padding: calc(var(--pt) * 8) calc(var(--pt) * 20) 0; }
+
+/* The design system's segmented control: one track, the chosen view filled. */
+.progress-switch { display: flex; height: calc(var(--pt) * 48); gap: calc(var(--pt) * 4); padding: calc(var(--pt) * 4); border-radius: calc(var(--pt) * 14); background: var(--afo-color-background-surface-muted); box-shadow: inset 0 0 0 calc(var(--pt) * 1) var(--afo-color-border-subtle); }
+.progress-switch > span { display: grid; flex: 1; place-items: center; border-radius: calc(var(--pt) * 10); color: var(--afo-color-text-secondary); }
+.progress-switch > [data-chosen] { background: var(--afo-color-accent-tonal); box-shadow: inset 0 0 0 calc(var(--pt) * 1) var(--afo-color-border-accent); color: var(--afo-color-text-accent); }
+
+.progress-period { display: flex; align-items: center; justify-content: space-between; }
+.progress-period-text { display: flex; flex: 1; flex-direction: column; align-items: center; gap: calc(var(--pt) * 2); }
+.progress-step { display: grid; flex: none; width: calc(var(--pt) * 36); height: calc(var(--pt) * 36); place-items: center; color: var(--afo-color-icon-secondary); }
+.progress-step[data-off] { opacity: 0.3; }
+
+/* The volume card: a figure, what changed and the line under it. */
+.progress-hero { position: relative; display: flex; flex-direction: column; gap: calc(var(--pt) * 10); overflow: hidden; padding: calc(var(--pt) * 21); border-radius: calc(var(--pt) * 28); background: var(--afo-color-background-surface); box-shadow: inset 0 0 0 calc(var(--pt) * 1) var(--afo-color-border-subtle); }
+.progress-hero > * { position: relative; }
+.progress-hero > .progress-glow { position: absolute; top: calc(var(--pt) * -60); right: calc(var(--pt) * -70); width: calc(var(--pt) * 220); height: calc(var(--pt) * 220); background: radial-gradient(closest-side, color-mix(in srgb, var(--afo-color-icon-accent) 12%, transparent), transparent); }
+.progress-hero-top { display: flex; align-items: center; justify-content: space-between; }
+.progress-legend { display: flex; gap: calc(var(--pt) * 10); }
+.progress-legend-item { display: flex; align-items: center; gap: calc(var(--pt) * 5); }
+.progress-legend-item i { width: calc(var(--pt) * 12); height: calc(var(--pt) * 3); border-radius: calc(var(--pt) * 2); }
+.progress-legend-item [data-line="now"] { background: var(--afo-color-icon-accent); }
+.progress-legend-item [data-line="before"] { background: var(--afo-color-text-muted); }
+
+/* The count's values lie one over the other, each with its unit, so the unit stays against the figure as it widens. */
+.progress-count { display: grid; justify-items: start; }
+.progress-figure { display: flex; grid-area: 1 / 1; align-items: flex-end; gap: calc(var(--pt) * 6); }
+.progress-figure > b { padding-top: calc(var(--pt) * 12); }
+.progress-figure > span { padding-bottom: calc(var(--pt) * 10); }
+.progress-change { display: flex; align-items: center; gap: calc(var(--pt) * 6); color: var(--afo-color-icon-accent); }
+.progress-change > span { color: var(--afo-color-text-accent); }
+
+/* The chart. Its lines are drawn in its points and stretched to its box. */
+.progress-chart { position: relative; width: calc(var(--pt) * 320); height: calc(var(--pt) * 104); }
+.progress-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.progress-chart path { fill: none; }
+.progress-chart [data-line="guide"] { stroke: var(--afo-color-border-subtle); stroke-width: 1; }
+.progress-chart [data-line="before"] { stroke: var(--afo-color-text-muted); stroke-width: 2; stroke-dasharray: 4 5; stroke-linecap: round; }
+.progress-chart [data-line="now"] { stroke: var(--afo-color-icon-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.progress-now { position: absolute; inset: 0; }
+/* What the line shades fades to nothing at the foot: a mask, so the page needs no gradient with a name of its own. */
+.progress-chart .progress-area { mask-image: linear-gradient(to bottom, rgb(0 0 0 / 24%), transparent); }
+.progress-chart .progress-area path { fill: var(--afo-color-icon-accent); }
+/* The point at the line's end rides a sheet the size of the chart: moved by shares of itself, it is anywhere on the chart. */
+.progress-head { position: absolute; top: calc(var(--pt) * var(--y)); left: calc(var(--pt) * var(--x)); width: 100%; height: 100%; }
+.progress-head i { position: absolute; border-radius: 50%; }
+.progress-halo, .progress-pulse { top: calc(var(--pt) * -11); left: calc(var(--pt) * -11); width: calc(var(--pt) * 22); height: calc(var(--pt) * 22); background: var(--afo-color-accent-tonal); }
+.progress-pulse { background: var(--afo-color-icon-accent); opacity: 0; }
+.progress-point { top: calc(var(--pt) * -5); left: calc(var(--pt) * -5); width: calc(var(--pt) * 10); height: calc(var(--pt) * 10); background: var(--afo-color-icon-accent); }
+.progress-axis { display: flex; justify-content: space-between; margin-top: calc(var(--pt) * 8); }
+.progress-axis span { min-width: calc(var(--pt) * 14); text-align: center; }
+
+/* Before the line runs: nothing of it is uncovered, the count stands on its first value and the change is still to come. */
+.progress-page[data-watch] .progress-now { clip-path: inset(-20% 100% -20% -5%); }
+.progress-page[data-watch] .progress-figure:not(:first-child) { visibility: hidden; }
+.progress-page[data-watch] .progress-change { opacity: 0; }
+
+/* Tiles */
+.progress-tiles { display: flex; gap: calc(var(--pt) * 10); }
+.progress-tile { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: calc(var(--pt) * 4); padding: calc(var(--pt) * 13); border-radius: calc(var(--pt) * 20); background: var(--afo-color-background-surface); box-shadow: inset 0 0 0 calc(var(--pt) * 1) var(--afo-color-border-subtle); }
+.progress-tile-top { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--pt) * 4); }
+.progress-ring { rotate: -90deg; }
+.progress-ring [data-ring="track"] { stroke: var(--afo-color-background-surface-muted); }
