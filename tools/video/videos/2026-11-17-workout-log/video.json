@@ -1,0 +1,7 @@
+{
+  "lang": "es",
+  "formats": ["portrait", "vertical", "square"],
+  "scenes": [
+    { "type": "spotlight", "mockup": "space-session", "duration": 17 }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "lang": "es",
+  "formats": ["portrait", "vertical", "square"],
+  "music": { "file": "ES_Never Say Never (Don't You Stop) - Def Lev (Version b5e1aa12) - fullmix_preview.mp3" },
+  "tempo": { "bpm": 97.92 },
+  "scenes": [
+    {
+      "type": "spotlight",
+      "mockup": "space-session",
+      "duration": { "beats": 28 },
+      "moments": { "log": { "beat": 8 }, "cut": { "beat": 12 }, "rested": { "beat": 16 }, "read": { "beat": 18 }, "next": { "beat": 20 } }
+    }
+  ]
+}
