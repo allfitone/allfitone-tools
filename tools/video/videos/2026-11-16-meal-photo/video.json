@@ -1,0 +1,8 @@
+{
+  "lang": "es",
+  "formats": ["portrait", "vertical", "square"],
+  "music": { "file": "ES_Shut the Funk up! - Daniel Fridell (Version febd6906) - fullmix_preview.mp3", "untouched": true },
+  "scenes": [
+    { "type": "spotlight", "meal": "fries-beef-guacamole", "duration": 17.134 }
+  ]
+}
