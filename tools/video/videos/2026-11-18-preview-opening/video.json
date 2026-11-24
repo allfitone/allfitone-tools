@@ -1,0 +1,6 @@
+{
+  "lang": "es",
+  "formats": ["portrait", "vertical", "square"],
+  "cover": 5.9,
+  "scenes": [{ "type": "macro", "subject": "opening", "duration": 6 }]
+}

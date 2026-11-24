@@ -1,0 +1,6 @@
+{
+  "lang": "es",
+  "formats": ["portrait", "vertical", "square"],
+  "cover": 6,
+  "scenes": [{ "type": "macro", "subject": "meal", "meal": "fries-beef-guacamole", "duration": 7 }]
+}
