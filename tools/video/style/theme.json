@@ -17,6 +17,7 @@
     "wipe": { "duration": 0.34 },
     "roll": { "duration": 1.1, "turns": 2, "ease": "power4.out" },
     "zoom": { "scale": 1.14, "duration": 0.14, "ease": "power4.out" },
+    "insert": { "scale": 1.08 },
     "settle": { "duration": 0.16, "ease": "power3.out" },
     "dive": { "scale": 1.38, "blur": 22, "duration": 0.36, "ease": "expo.out" },
     "recede": { "scale": 0.84, "peek": 64, "turn": 4, "blur": 10, "dim": 0.3, "duration": 0.4, "ease": "expo.out" },

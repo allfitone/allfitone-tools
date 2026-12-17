@@ -17,11 +17,13 @@ import { cleanCss } from "../src/compose/css.ts";
 import { captionTop, faceAtZoom, fitPlate } from "../src/compose/frame.ts";
 import { writeScore } from "../src/compose/score.ts";
 import { compileTimeline } from "../src/compose/timeline.ts";
+import { MotionKit } from "../src/motion/kit.ts";
 import { Score } from "../src/motion/score.ts";
 import { noGrid, tempoGrid } from "../src/recipe/clock.ts";
 import { planVideo } from "../src/recipe/plan.ts";
 import { parseRecipe } from "../src/recipe/schema.ts";
 import { dealChips } from "../src/scenes/chips.ts";
+import { overlayMotion } from "../src/scenes/motion.ts";
 import { odometer } from "../src/scenes/odometer.ts";
 import { formatOf, parseTheme } from "../src/theme/theme.ts";
 
@@ -276,6 +278,16 @@ test("a pair comes up softly, hovers one phone against the other until it ends, 
   assert.deepEqual(square.keys, score.keys);
   assert.deepEqual(square.cues, score.cues);
   for (const tween of score.tweens) assert.ok(tween.at >= 0 && tween.at + tween.duration <= seconds + 1e-9, tween.target);
+});
+
+test("the camera pushes in on an insert for as long as it is on screen, silently, and its first frame is a key", () => {
+  assert.ok(theme);
+  const score = new Score();
+  const insert = { type: "insert", at: 2, duration: 2.5, file: "C0101.MP4" } as const;
+  overlayMotion({ id: "o2", overlay: insert, start: 2, end: 4.5 }, { kit: new MotionKit(score, theme), parts: () => [] });
+  assert.deepEqual(score.tweens, [{ target: "#insert-o2", at: 2, duration: 2.5, from: { scale: 1 }, to: { scale: theme.motion.insert.scale }, ease: "none" }]);
+  assert.deepEqual(score.cues, []);
+  assert.deepEqual(score.keys, [2 + 1 / theme.fps]);
 });
 
 test("a tween must say where it starts, and may only move what the renderer can seek", () => {

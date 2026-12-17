@@ -142,6 +142,9 @@ async function check(): Promise<void> {
       }
       const footage = recipe.footage ? (recipe.footage.kind === "take" ? [recipe.footage.file] : recipe.footage.clips.map((clip) => clip.file)) : [];
       for (const file of footage) if (!existsSync(path.join(studio.footage, file))) missing.push(`footage: ${file} is not in ${studio.footage}`);
+      (recipe.overlays ?? []).forEach((overlay, index) => {
+        if (overlay.type === "insert" && !existsSync(path.join(studio.footage, overlay.file))) missing.push(`overlays[${index}]: ${overlay.file} is not in ${studio.footage}`);
+      });
       if (missing.length > 0) throw new Problems(`videos/${slug}/video.json`, missing);
       // Footage that has not been through its passes yet is not a fault of the recipe.
       if (!recipe.footage) await planOf(loaded);

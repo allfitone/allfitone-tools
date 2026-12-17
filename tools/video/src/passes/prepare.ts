@@ -4,15 +4,19 @@
  *
  * A take is normalised whole and goes on to be transcribed and cut. Clips are trimmed to
  * their beats and laid end to end here, which makes them the plate straight away.
+ * The shots a take cuts away to are made the same way, but by the build: their windows are
+ * only known once the take is cut and its words have their final times.
  * The originals in the studio's `footage/` folder are only ever read.
  */
 
 import { existsSync } from "node:fs";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { plateSize } from "../compose/frame.ts";
+import type { PreparedInsert } from "../compose/project.ts";
 import { ClockError, resolveSpan } from "../recipe/clock.ts";
+import type { PlannedOverlay } from "../recipe/plan.ts";
 import type { ClipsFootage, TakeFootage } from "../recipe/types.ts";
 import { ffmpeg, probe } from "../run.ts";
 import { sampleRate } from "../sound/wav.ts";
@@ -107,6 +111,44 @@ async function prepareClips(video: Video, footage: ClipsFootage, files: PrepareF
   await ffmpeg(["-i", joined, "-vn", "-ac", "1", "-ar", String(sampleRate), "-c:a", "pcm_s16le", path.join(files.home, "voice.wav")]);
   await rm(joined, { force: true });
   await writeFile(path.join(files.home, "plate.json"), `${JSON.stringify({ duration: cursor, cuts }, null, 2)}\n`);
+}
+
+/**
+ * Cuts each insert's shot to its window, upright and at the take's frame rate, into `home`.
+ * A shot is named after everything it is cut from, so a rebuild only cuts what changed.
+ */
+export async function prepareInserts(video: Video, overlays: PlannedOverlay[], home: string): Promise<PreparedInsert[]> {
+  const { fps } = video.theme;
+  const problems: string[] = [];
+  const prepared: PreparedInsert[] = [];
+  for (const [index, planned] of overlays.entries()) {
+    const { overlay } = planned;
+    if (overlay.type !== "insert") continue;
+    const original = path.join(video.studio.footage, overlay.file);
+    if (!existsSync(original)) {
+      problems.push(`overlays[${index}]: ${overlay.file} is not in ${video.studio.footage}`);
+      continue;
+    }
+    const found = await probe(original);
+    const from = overlay.from ?? 0;
+    const length = planned.end - planned.start;
+    if (!found.hasVideo) problems.push(`overlays[${index}]: ${overlay.file} has no picture`);
+    else if (from + length > found.duration + 0.05) problems.push(`overlays[${index}]: needs ${length.toFixed(2)} s from second ${from}, but ${overlay.file} is ${found.duration.toFixed(2)} s long`);
+    // Once the build is known to fail, the rest are still checked but no longer cut.
+    if (problems.length > 0) continue;
+
+    const file = path.join(home, `${digest(await fileStamp(original), from, length, overlay.focus ?? null, fps)}.mp4`);
+    if (!existsSync(file)) {
+      await mkdir(home, { recursive: true });
+      // Written aside and moved in whole, so a cut that stops halfway is never taken for a finished one.
+      const partial = `${file.slice(0, -".mp4".length)}.part.mp4`;
+      await ffmpeg(["-ss", String(from), "-t", String(length), "-i", original, "-vf", upright(fps, overlay.focus), "-frames:v", String(Math.round(length * fps)), ...picture, "-g", String(fps), "-an", partial]);
+      await rename(partial, file);
+    }
+    prepared.push({ id: planned.id, file, start: planned.start, end: planned.end });
+  }
+  if (problems.length > 0) throw new Problems("The inserts cannot be cut:", problems);
+  return prepared;
 }
 
 export async function prepare(video: Video): Promise<void> {

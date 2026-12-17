@@ -24,6 +24,7 @@ import { hyperframes } from "../run.ts";
 import { formatOf } from "../theme/theme.ts";
 import { Problems, planOf, plateFiles } from "../video.ts";
 import type { Video } from "../video.ts";
+import { prepareInserts } from "./prepare.ts";
 import { digest, fileStamp, record } from "./state.ts";
 
 export interface Built {
@@ -37,12 +38,14 @@ export interface Built {
 export interface BuildFiles {
   plan: string;
   score: string;
+  /** The inserts' shots, cut to their windows and kept between builds. */
+  inserts: string;
   project(format: FormatId, stage?: "main" | "behind"): string;
 }
 
 export function buildFiles(video: Video): BuildFiles {
   const home = video.folders.pass("build");
-  return { plan: path.join(home, "plan.json"), score: path.join(home, "score.json"), project: (format, stage = "main") => path.join(home, stage === "main" ? format : `${format}-behind`) };
+  return { plan: path.join(home, "plan.json"), score: path.join(home, "score.json"), inserts: path.join(home, "inserts"), project: (format, stage = "main") => path.join(home, stage === "main" ? format : `${format}-behind`) };
 }
 
 interface LintFinding {
@@ -76,6 +79,7 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
 
   // Read before the stage opens: a meal without its answer stops the build here.
   const meals = await mealsOf(video);
+  const inserts = await prepareInserts(video, plan.overlays, files.inserts);
 
   await mkdir(folders.pass("build"), { recursive: true });
   const stage = await openStage();
@@ -99,9 +103,9 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
 
       const shared = { plan, format, theme, frozen, styles, score, maxZoom };
       const main = files.project(id);
-      await writeProject({ ...shared, folder: main, stage: "main", plate: plate?.video ?? null });
+      await writeProject({ ...shared, folder: main, stage: "main", plate: plate?.video ?? null, inserts });
       const behind = plan.behind ? files.project(id, "behind") : null;
-      if (behind) await writeProject({ ...shared, folder: behind, stage: "behind", plate: null });
+      if (behind) await writeProject({ ...shared, folder: behind, stage: "behind", plate: null, inserts: [] });
       projects.push({ format: id, main, behind });
 
       const findings: AuditFinding[] = [...(await stage.audit(main, format, keys, score)), ...(behind ? await stage.audit(behind, format, keys, score) : [])];
@@ -130,8 +134,10 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
   return { plan, cues, keys, projects };
 }
 
-/** Everything a build is made from: the recipe, the theme, the plate, the captions and the meals. */
+/** Everything a build is made from: the recipe, the theme, the plate, the captions, the meals and the inserts' shots. */
 export async function buildInputs(video: Video): Promise<string> {
   const plate = plateFiles(video);
-  return digest(video.recipe, video.theme, await fileStamp(themeFile), plate ? [await fileStamp(plate.video), await fileStamp(plate.captions)] : null, await mealStamps(video));
+  const shots = (video.recipe.overlays ?? []).flatMap((overlay) => (overlay.type === "insert" ? [path.join(video.studio.footage, overlay.file)] : []));
+  const shotStamps = await Promise.all(shots.map((file) => fileStamp(file)));
+  return digest(video.recipe, video.theme, await fileStamp(themeFile), plate ? [await fileStamp(plate.video), await fileStamp(plate.captions)] : null, await mealStamps(video), shotStamps);
 }

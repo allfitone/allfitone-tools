@@ -599,6 +599,11 @@ export function overlayMotion({ id, overlay, start, end }: PlannedOverlay, { kit
     case "flash":
       kit.flash(root, start);
       break;
+    case "insert":
+      // The renderer shows the shot for its window; the camera keeps pushing in on it until the cut back.
+      kit.shot(`#insert-${id}`, start, end, { scale: 1 }, { scale: kit.theme.motion.insert.scale });
+      kit.score.key(start + kit.frame);
+      break;
   }
 }
 

@@ -23,6 +23,15 @@ const require = createRequire(import.meta.url);
 
 export type Stage = "main" | "behind";
 
+/** A shot that covers the plate for its window, already cut to it. */
+export interface PreparedInsert {
+  /** The planned overlay it fills. */
+  id: string;
+  file: string;
+  start: number;
+  end: number;
+}
+
 export interface ProjectInput {
   folder: string;
   stage: Stage;
@@ -34,6 +43,8 @@ export interface ProjectInput {
   score: Score;
   /** The footage the main composition plays over, if any. */
   plate: string | null;
+  /** The shots that cover the plate for a while, each already cut to its window. */
+  inserts: PreparedInsert[];
   /** The hardest push in on the footage, which is where the face reaches furthest. */
   maxZoom: number;
 }
@@ -54,7 +65,7 @@ function attributes(values: Record<string, string | number | undefined>): string
 const layersOf: Record<Stage, LayerName[]> = { main: ["front", "scenes", "fx"], behind: ["behind"] };
 
 export async function writeProject(input: ProjectInput): Promise<void> {
-  const { folder, stage, plan, format, theme, frozen, styles, score, plate, maxZoom } = input;
+  const { folder, stage, plan, format, theme, frozen, styles, score, plate, inserts, maxZoom } = input;
   const assets = path.join(folder, "assets");
   await rm(folder, { recursive: true, force: true });
   await mkdir(path.join(assets, "fonts"), { recursive: true });
@@ -69,6 +80,12 @@ export async function writeProject(input: ProjectInput): Promise<void> {
     await place(plate, path.join(assets, "plate.mp4"));
     const video = attributes({ id: "plate", class: "clip", src: "assets/plate.mp4", "data-start": 0, "data-duration": plan.footage.duration, "data-track-index": 0, muted: "", playsinline: "", style: `object-position: ${fit.position.x.toFixed(2)}% ${fit.position.y.toFixed(2)}%` });
     media.push(`<div id="zoom" style="transform-origin: ${fit.origin.x.toFixed(2)}% ${fit.origin.y.toFixed(2)}%"><video ${video}></video></div>`);
+    // After the plate so they paint over it, and outside the zoom: a push in is on the person, not on the shot.
+    for (const insert of inserts) {
+      const name = `insert-${insert.id}.mp4`;
+      await place(insert.file, path.join(assets, name));
+      media.push(`<video ${attributes({ id: `insert-${insert.id}`, class: "clip insert", src: `assets/${name}`, "data-start": insert.start, "data-duration": insert.end - insert.start, "data-track-index": 1, muted: "", playsinline: "" })}></video>`);
+    }
   }
 
   const style = Object.entries({
@@ -95,7 +112,10 @@ export async function writeProject(input: ProjectInput): Promise<void> {
   const layers = layersOf[stage].map((name) => `      <div class="layer" data-stage-layer="${name}">${frozen.layers[name]}</div>`);
   const inLayer = new RegExp(`id="([^"]+)"`, "g");
   const ids = new Set(layersOf[stage].flatMap((name) => [...frozen.layers[name].matchAll(inLayer)].map((match) => match[1])));
-  if (stage === "main") ids.add("zoom");
+  if (stage === "main") {
+    ids.add("zoom");
+    for (const insert of inserts) ids.add(`insert-${insert.id}`);
+  }
   const timeline = compileTimeline(score, { id: "main", duration: plan.duration, only: (target) => ids.has(target.replace(/^#/, "")) });
   const ground = stage === "behind" ? "" : " background: #000;";
 
