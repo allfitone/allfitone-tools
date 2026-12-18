@@ -79,9 +79,19 @@ export function writeScore(plan: Plan, theme: Theme, format: Format, { parts, sc
   return score;
 }
 
-/** The settled moments, in order, a frame apart at least and inside the video. */
-export function keyMoments(score: Score, plan: Plan): number[] {
+/** Moments in order, a frame apart at least and inside the video. */
+function onFrames(moments: number[], plan: Plan): number[] {
   const frame = 1 / plan.fps;
-  const keys = [...new Set(score.keys.map((key) => Math.round(Math.min(Math.max(key, 0), plan.duration - frame) * plan.fps) / plan.fps))];
-  return keys.sort((a, b) => a - b);
+  const frames = [...new Set(moments.map((moment) => Math.round(Math.min(Math.max(moment, 0), plan.duration - frame) * plan.fps) / plan.fps))];
+  return frames.sort((a, b) => a - b);
+}
+
+/** The settled moments: the audit measures each of them, and the first is the cover. */
+export function keyMoments(score: Score, plan: Plan): number[] {
+  return onFrames(score.keys, plan);
+}
+
+/** Every frame `snapshot` saves: the settled moments, and the samples of what never settles. */
+export function shownMoments(score: Score, plan: Plan): number[] {
+  return onFrames([...score.keys, ...score.samples], plan);
 }

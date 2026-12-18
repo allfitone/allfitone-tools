@@ -30,6 +30,8 @@ export interface PreparedInsert {
   file: string;
   start: number;
   end: number;
+  /** The point a format that crops the shot keeps in frame, as fractions. */
+  focus: { x: number; y: number };
 }
 
 export interface ProjectInput {
@@ -84,7 +86,9 @@ export async function writeProject(input: ProjectInput): Promise<void> {
     for (const insert of inserts) {
       const name = `insert-${insert.id}.mp4`;
       await place(insert.file, path.join(assets, name));
-      media.push(`<video ${attributes({ id: `insert-${insert.id}`, class: "clip insert", src: `assets/${name}`, "data-start": insert.start, "data-duration": insert.end - insert.start, "data-track-index": 1, muted: "", playsinline: "" })}></video>`);
+      // A shot has no face to follow: the band a 4:5 or 1:1 format shows of it slides with its focus, as its upright crop did.
+      const position = `${(insert.focus.x * 100).toFixed(2)}% ${(insert.focus.y * 100).toFixed(2)}%`;
+      media.push(`<video ${attributes({ id: `insert-${insert.id}`, class: "clip insert", src: `assets/${name}`, "data-start": insert.start, "data-duration": insert.end - insert.start, "data-track-index": 1, muted: "", playsinline: "", style: `object-position: ${position}` })}></video>`);
     }
   }
 

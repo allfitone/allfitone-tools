@@ -14,7 +14,7 @@ import { cleanCss } from "../compose/css.ts";
 import { openStage } from "../compose/freeze.ts";
 import type { AuditFinding } from "../compose/freeze.ts";
 import { writeProject } from "../compose/project.ts";
-import { keyMoments, writeScore } from "../compose/score.ts";
+import { keyMoments, shownMoments, writeScore } from "../compose/score.ts";
 import type { Cue } from "../motion/score.ts";
 import { mealStamps, mealsOf } from "../meals.ts";
 import { repoRoot, themeFile, toolRoot } from "../paths.ts";
@@ -31,6 +31,8 @@ export interface Built {
   plan: Plan;
   cues: Cue[];
   keys: number[];
+  /** The frames `snapshot` saves: the keys, and the first frame of each insert. */
+  frames: number[];
   /** Folder of each composition. */
   projects: { format: FormatId; main: string; behind: string | null }[];
 }
@@ -88,6 +90,7 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
   const projects: Built["projects"] = [];
   let cues: Cue[] = [];
   let keys: number[] = [];
+  let frames: number[] = [];
 
   try {
     for (const id of formats) {
@@ -99,6 +102,7 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
       const timing = JSON.stringify([keyMoments(score, plan), score.cues]);
       if (projects.length > 0 && timing !== JSON.stringify([keys, cues])) problems.push(`${id}: its motion is timed differently from ${projects[0]?.format}; a scene is timing itself on something only one format has`);
       keys = keyMoments(score, plan);
+      frames = shownMoments(score, plan);
       cues = score.cues;
 
       const shared = { plan, format, theme, frozen, styles, score, maxZoom };
@@ -131,7 +135,7 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
   if (problems.length > 0) throw new Problems("The build does not pass and must not be rendered as it is:", problems);
 
   await record(folders, "build", await buildInputs(video));
-  return { plan, cues, keys, projects };
+  return { plan, cues, keys, frames, projects };
 }
 
 /** Everything a build is made from: the recipe, the theme, the plate, the captions, the meals and the inserts' shots. */

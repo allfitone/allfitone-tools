@@ -602,7 +602,8 @@ export function overlayMotion({ id, overlay, start, end }: PlannedOverlay, { kit
     case "insert":
       // The renderer shows the shot for its window; the camera keeps pushing in on it until the cut back.
       kit.shot(`#insert-${id}`, start, end, { scale: 1 }, { scale: kit.theme.motion.insert.scale });
-      kit.score.key(start + kit.frame);
+      // A sample, not a key: the caption of the word it cuts in on is still arriving, and a cover must be settled.
+      kit.score.sample(start + kit.frame);
       break;
   }
 }

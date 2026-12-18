@@ -322,7 +322,7 @@ try {
     case "snapshot": {
       const loaded = await video();
       const built = await build(loaded, formatsFlag());
-      const times = flags.get("at") ?? built.keys.map((key) => key.toFixed(3)).join(",");
+      const times = flags.get("at") ?? built.frames.map((frame) => frame.toFixed(3)).join(",");
       for (const { format, main } of built.projects) {
         const out = path.join(loaded.folders.pass("build"), `${format}-frames`);
         await hyperframes(["snapshot", main, "--at", times, "--no-end", "-o", out]);

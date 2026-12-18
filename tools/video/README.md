@@ -97,9 +97,11 @@ An `insert` cuts away from the take to another shot for a while, as the person n
 it shows, and back: `{ "type": "insert", "at": { "word": "gimnasio" }, "duration": 1.2,
 "file": "C0412.MP4", "from": 3.5 }`. The voice and the captions carry on over it. `from`
 is the second of the shot to start at, and `focus` the point kept in frame when it is
-cropped upright, as with a clip. The build cuts each shot to its window and keeps it in
+cropped: upright, as with a clip, and again by a 4:5 or 1:1 format, which shows a band of
+the upright shot. The build cuts each shot to its window and keeps it in
 `work/<video>/06-build/inserts/`, so a rebuild only cuts what changed. Two inserts may
-not overlap, and a push in moves the person, never the shot.
+not overlap, and a push in moves the person, never the shot. `snapshot` saves the first
+frame of each insert beside the settled ones, and the cover is never taken from it.
 
 ### People in the shot
 

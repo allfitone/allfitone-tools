@@ -40,8 +40,10 @@ export function prepareFiles(video: Video): PrepareFiles {
 
 const picture = ["-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p"];
 
+const centre = { x: 0.5, y: 0.5 };
+
 /** Fills the vertical frame, keeping `focus` in it when the source is wider or taller. */
-function upright(fps: number, focus = { x: 0.5, y: 0.5 }): string {
+function upright(fps: number, focus = centre): string {
   const { width, height } = plateSize;
   return `scale=${width}:${height}:force_original_aspect_ratio=increase:flags=lanczos,crop=${width}:${height}:(iw-${width})*${focus.x}:(ih-${height})*${focus.y},fps=${fps},setsar=1`;
 }
@@ -145,7 +147,7 @@ export async function prepareInserts(video: Video, overlays: PlannedOverlay[], h
       await ffmpeg(["-ss", String(from), "-t", String(length), "-i", original, "-vf", upright(fps, overlay.focus), "-frames:v", String(Math.round(length * fps)), ...picture, "-g", String(fps), "-an", partial]);
       await rename(partial, file);
     }
-    prepared.push({ id: planned.id, file, start: planned.start, end: planned.end });
+    prepared.push({ id: planned.id, file, start: planned.start, end: planned.end, focus: overlay.focus ?? centre });
   }
   if (problems.length > 0) throw new Problems("The inserts cannot be cut:", problems);
   return prepared;
