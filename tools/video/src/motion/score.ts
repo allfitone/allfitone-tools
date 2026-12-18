@@ -42,6 +42,8 @@ export class Score {
   readonly cues: Cue[] = [];
   /** Moments at which everything on screen has settled. */
   readonly keys: number[] = [];
+  /** Frames worth a look where nothing settles: they are not audited and are never the cover. */
+  readonly samples: number[] = [];
   readonly scenery: Scenery[] = [];
 
   /** Moves `target` from one state to another. Both ends are stated: nothing is inferred. */
@@ -75,6 +77,11 @@ export class Score {
 
   key(at: number): void {
     this.keys.push(at);
+  }
+
+  /** A frame for `snapshot` to show of something that cuts in and never settles. */
+  sample(at: number): void {
+    this.samples.push(at);
   }
 
   /** Marks `target` as background for a stretch: the audit does not judge it then. */

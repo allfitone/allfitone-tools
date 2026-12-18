@@ -52,6 +52,7 @@ const shape = {
     wipe: { duration: "number" },
     roll: { duration: "number", turns: "number", ease: "ease" },
     zoom: { scale: "number", duration: "number", ease: "ease" },
+    insert: { scale: "number" },
     settle: { duration: "number", ease: "ease" },
     dive: { scale: "number", blur: "number", duration: "number", ease: "ease" },
     recede: { scale: "number", peek: "number", turn: "number", blur: "number", dim: "number", duration: "number", ease: "ease" },

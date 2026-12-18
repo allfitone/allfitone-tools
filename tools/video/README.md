@@ -93,6 +93,16 @@ names: fix the `text` of a caption, never the words it covers.
 A recipe can time things on the take's words (`{ "word": "gimnasio" }`) only after
 the cut is approved, because that is when the words have their final times.
 
+An `insert` cuts away from the take to another shot for a while, as the person names what
+it shows, and back: `{ "type": "insert", "at": { "word": "gimnasio" }, "duration": 1.2,
+"file": "C0412.MP4", "from": 3.5 }`. The voice and the captions carry on over it. `from`
+is the second of the shot to start at, and `focus` the point kept in frame when it is
+cropped: upright, as with a clip, and again by a 4:5 or 1:1 format, which shows a band of
+the upright shot. The build cuts each shot to its window and keeps it in
+`work/<video>/06-build/inserts/`, so a rebuild only cuts what changed. Two inserts may
+not overlap, and a push in moves the person, never the shot. `snapshot` saves the first
+frame of each insert beside the settled ones, and the cover is never taken from it.
+
 ### People in the shot
 
 ```bash
@@ -179,6 +189,7 @@ Overlays sit on footage.
 | `behind` | Type set behind the person | `at`, `duration`, `text` |
 | `punch` | A push in on the footage | `at`, `duration`, `scale` |
 | `flash` | A flash of the brand colour, for a cut | `at` |
+| `insert` | A shot from `footage/` that covers a take while the voice goes on | `at`, `duration`, `file`, `from`, `focus` |
 
 A headline is a list of lines; the author decides every break and the engine sets the
 size. `"mute": true` on a scene drops its sound effects.
@@ -311,11 +322,12 @@ any other, the status bar's clock is set in the screen's own type.
 
 - **`formats`**: sizes and safe areas.
 - **`motion`**: one entry per move (`slam`, `punch`, `whip`, `rise`, `pulse`, `shake`,
-  `flash`, `wipe`, `roll`, `zoom`, `settle`, `dive`, `recede`, `scroll`, `drift`) with
-  its size, duration and ease. The house rule is that motion behaves like a drum: it
+  `flash`, `wipe`, `roll`, `zoom`, `insert`, `settle`, `dive`, `recede`, `scroll`, `drift`)
+  with its size, duration and ease. The house rule is that motion behaves like a drum: it
   starts on its cue, is fastest at its first frame and settles. Nothing eases in or
   fades up. The exceptions never settle at all: `drift`, the slow slide of a row of
-  chips, and the camera of a `spotlight`, whose entry holds the lens (as a multiple of
+  chips; `insert`, the push in on a shot the take cuts away to, which reaches its
+  `scale` as the shot ends; and the camera of a `spotlight`, whose entry holds the lens (as a multiple of
   the frame's width), how large the phone is laid out so the close shot stays sharp
   (`layout`), its depth, where the cut falls, where each shot starts (`rise`, as a
   multiple of the phone standing whole; `close`, whose `width` is the phone's in frame

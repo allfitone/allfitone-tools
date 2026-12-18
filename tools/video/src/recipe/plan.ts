@@ -188,7 +188,14 @@ export function planVideo(recipe: Recipe, inputs: PlanInputs): PlannedVideo {
     const end = snap(start + length, fps);
     if (footage && end > footage.duration + 1e-6) errors.push(`${path}: runs to ${end.toFixed(2)} s, past the end of the footage (${footage.duration.toFixed(2)} s)`);
     if (overlay.type === "behind" && recipe.footage?.kind !== "take") errors.push(`${path}: type behind needs a take with one person to set the text behind`);
+    if (overlay.type === "insert" && recipe.footage?.kind !== "take") errors.push(`${path}: type insert needs a take to cut away from`);
     return { id: `o${index + 1}`, overlay, start, end };
+  });
+  // Two shots at once would leave it to paint order which one is seen.
+  const inserts = overlays.map((entry, index) => ({ ...entry, index })).filter((entry) => entry.overlay.type === "insert").sort((a, b) => a.start - b.start);
+  inserts.forEach((entry, position) => {
+    const before = inserts[position - 1];
+    if (before && entry.start < before.end - 1e-6) errors.push(`overlays[${entry.index}]: starts at ${entry.start.toFixed(2)} s, while the insert at overlays[${before.index}] runs to ${before.end.toFixed(2)} s; inserts cannot overlap`);
   });
 
   const captions: PlannedCaption[] = [];

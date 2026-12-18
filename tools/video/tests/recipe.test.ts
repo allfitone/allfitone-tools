@@ -172,6 +172,34 @@ test("a moment on a word needs a take, and finds the word whatever its accents a
   assert.throws(() => resolveMoment({ word: "sesión" }, { ...clock, words: [] }), ClockError);
 });
 
+const take = (overlays: unknown[], footage: unknown = { kind: "take", file: "take.mp4" }) => ({ lang: "es", formats: ["vertical"], footage, scenes: [], overlays });
+const shot = { type: "insert", at: { word: "gimnasio" }, duration: 1.5, file: "C0101.MP4" };
+
+test("an insert names a shot of the footage folder, and where in it to start and what to keep in frame", () => {
+  const { recipe, errors } = parseRecipe(take([{ ...shot, from: 2, focus: { x: 0.5, y: 0.3 } }]));
+  assert.deepEqual(errors, []);
+  const { at, ...insert } = recipe?.overlays?.[0] ?? { at: 0 };
+  assert.deepEqual(insert, { type: "insert", file: "C0101.MP4", from: 2, duration: 1.5, focus: { x: 0.5, y: 0.3 } });
+  assert.equal(typeof at === "object" && "word" in at ? at.word : at, "gimnasio");
+  assert.match(parseRecipe(take([{ ...shot, volume: 1 }])).errors.join("\n"), /overlays\[0\].*volume/);
+});
+
+test("an insert cuts away from a take on one of its words, never from clips, and never over another insert", () => {
+  const plate = { duration: 6, words: [{ text: "Entreno", start: 0.5, end: 1 }, { text: "en", start: 1, end: 1.1 }, { text: "el", start: 1.1, end: 1.3 }, { text: "gimnasio.", start: 1.3, end: 1.9 }], captions: [] };
+  const planOf = (recipe: unknown, footage = plate) => {
+    const parsed = parseRecipe(recipe).recipe;
+    assert.ok(parsed);
+    return planVideo(parsed, { grid: noGrid, fps, plate: footage });
+  };
+  const placed = planOf(take([shot])).plan?.overlays[0];
+  assert.deepEqual([placed?.start, placed?.end], [snap(1.3, fps), snap(2.8, fps)]);
+  const clips = { kind: "clips", clips: [{ file: "a.mp4", duration: 6 }] };
+  assert.match(planOf(take([{ ...shot, at: 1 }], clips), { ...plate, words: [] }).errors.join("\n"), /overlays\[0\]: type insert needs a take to cut away from/);
+  assert.deepEqual(planOf(take([{ ...shot, at: 3 }, { ...shot, at: 1 }])).errors, []);
+  const overlapping = planOf(take([{ ...shot, at: 3 }, { ...shot, at: 2 }])).errors.join("\n");
+  assert.match(overlapping, /overlays\[0\]: starts at 3\.00 s, while the insert at overlays\[1\] runs to 3\.50 s; inserts cannot overlap/);
+});
+
 test("detected beats carry the clock, and the tempo carries on past the last one", () => {
   const grid = musicGrid([0.52, 1.0, 1.5, 2.02], 120, 0.5);
   assert.deepEqual(grid.beats.map((beat) => Number(beat.toFixed(2))), [0.02, 0.5, 1, 1.52]);

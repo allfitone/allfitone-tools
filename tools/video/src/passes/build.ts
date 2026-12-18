@@ -14,7 +14,7 @@ import { cleanCss } from "../compose/css.ts";
 import { openStage } from "../compose/freeze.ts";
 import type { AuditFinding } from "../compose/freeze.ts";
 import { writeProject } from "../compose/project.ts";
-import { keyMoments, writeScore } from "../compose/score.ts";
+import { keyMoments, shownMoments, writeScore } from "../compose/score.ts";
 import type { Cue } from "../motion/score.ts";
 import { mealStamps, mealsOf } from "../meals.ts";
 import { repoRoot, themeFile, toolRoot } from "../paths.ts";
@@ -24,12 +24,15 @@ import { hyperframes } from "../run.ts";
 import { formatOf } from "../theme/theme.ts";
 import { Problems, planOf, plateFiles } from "../video.ts";
 import type { Video } from "../video.ts";
+import { prepareInserts } from "./prepare.ts";
 import { digest, fileStamp, record } from "./state.ts";
 
 export interface Built {
   plan: Plan;
   cues: Cue[];
   keys: number[];
+  /** The frames `snapshot` saves: the keys, and the first frame of each insert. */
+  frames: number[];
   /** Folder of each composition. */
   projects: { format: FormatId; main: string; behind: string | null }[];
 }
@@ -37,12 +40,14 @@ export interface Built {
 export interface BuildFiles {
   plan: string;
   score: string;
+  /** The inserts' shots, cut to their windows and kept between builds. */
+  inserts: string;
   project(format: FormatId, stage?: "main" | "behind"): string;
 }
 
 export function buildFiles(video: Video): BuildFiles {
   const home = video.folders.pass("build");
-  return { plan: path.join(home, "plan.json"), score: path.join(home, "score.json"), project: (format, stage = "main") => path.join(home, stage === "main" ? format : `${format}-behind`) };
+  return { plan: path.join(home, "plan.json"), score: path.join(home, "score.json"), inserts: path.join(home, "inserts"), project: (format, stage = "main") => path.join(home, stage === "main" ? format : `${format}-behind`) };
 }
 
 interface LintFinding {
@@ -76,6 +81,7 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
 
   // Read before the stage opens: a meal without its answer stops the build here.
   const meals = await mealsOf(video);
+  const inserts = await prepareInserts(video, plan.overlays, files.inserts);
 
   await mkdir(folders.pass("build"), { recursive: true });
   const stage = await openStage();
@@ -84,6 +90,7 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
   const projects: Built["projects"] = [];
   let cues: Cue[] = [];
   let keys: number[] = [];
+  let frames: number[] = [];
 
   try {
     for (const id of formats) {
@@ -95,13 +102,14 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
       const timing = JSON.stringify([keyMoments(score, plan), score.cues]);
       if (projects.length > 0 && timing !== JSON.stringify([keys, cues])) problems.push(`${id}: its motion is timed differently from ${projects[0]?.format}; a scene is timing itself on something only one format has`);
       keys = keyMoments(score, plan);
+      frames = shownMoments(score, plan);
       cues = score.cues;
 
       const shared = { plan, format, theme, frozen, styles, score, maxZoom };
       const main = files.project(id);
-      await writeProject({ ...shared, folder: main, stage: "main", plate: plate?.video ?? null });
+      await writeProject({ ...shared, folder: main, stage: "main", plate: plate?.video ?? null, inserts });
       const behind = plan.behind ? files.project(id, "behind") : null;
-      if (behind) await writeProject({ ...shared, folder: behind, stage: "behind", plate: null });
+      if (behind) await writeProject({ ...shared, folder: behind, stage: "behind", plate: null, inserts: [] });
       projects.push({ format: id, main, behind });
 
       const findings: AuditFinding[] = [...(await stage.audit(main, format, keys, score)), ...(behind ? await stage.audit(behind, format, keys, score) : [])];
@@ -127,11 +135,13 @@ export async function build(video: Video, only?: FormatId[]): Promise<Built> {
   if (problems.length > 0) throw new Problems("The build does not pass and must not be rendered as it is:", problems);
 
   await record(folders, "build", await buildInputs(video));
-  return { plan, cues, keys, projects };
+  return { plan, cues, keys, frames, projects };
 }
 
-/** Everything a build is made from: the recipe, the theme, the plate, the captions and the meals. */
+/** Everything a build is made from: the recipe, the theme, the plate, the captions, the meals and the inserts' shots. */
 export async function buildInputs(video: Video): Promise<string> {
   const plate = plateFiles(video);
-  return digest(video.recipe, video.theme, await fileStamp(themeFile), plate ? [await fileStamp(plate.video), await fileStamp(plate.captions)] : null, await mealStamps(video));
+  const shots = (video.recipe.overlays ?? []).flatMap((overlay) => (overlay.type === "insert" ? [path.join(video.studio.footage, overlay.file)] : []));
+  const shotStamps = await Promise.all(shots.map((file) => fileStamp(file)));
+  return digest(video.recipe, video.theme, await fileStamp(themeFile), plate ? [await fileStamp(plate.video), await fileStamp(plate.captions)] : null, await mealStamps(video), shotStamps);
 }

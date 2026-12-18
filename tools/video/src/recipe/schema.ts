@@ -337,6 +337,9 @@ function overlay(issues: Issues, path: string, value: unknown): Overlay | null {
     case "flash":
       issues.unknownKeys(path, value, ["type", "at"]);
       return { type: "flash", at };
+    case "insert":
+      issues.unknownKeys(path, value, ["type", "at", "file", "from", "duration", "focus"]);
+      return { type: "insert", at, ...shot(issues, path, value) };
   }
 }
 
@@ -358,6 +361,18 @@ function mediaFile(issues: Issues, path: string, value: unknown): string {
   const name = issues.text(path, value);
   if (/[\\/]|\.\./.test(name)) issues.add(path, "expected a file name inside the studio folder, without a path");
   return name;
+}
+
+/** A shot from the footage folder, laid end to end as a clip or cut away to as an insert. */
+function shot(issues: Issues, path: string, value: Json): Clip {
+  const focus = value.focus;
+  if (focus !== undefined && !isObject(focus)) issues.add(`${path}.focus`, "expected { x, y } as fractions from 0 to 1");
+  return {
+    file: mediaFile(issues, `${path}.file`, value.file),
+    from: issues.optionalNumber(`${path}.from`, value.from, 0, 36_000),
+    duration: span(issues, `${path}.duration`, value.duration),
+    focus: isObject(focus) ? { x: issues.number(`${path}.focus.x`, focus.x, 0, 1), y: issues.number(`${path}.focus.y`, focus.y, 0, 1) } : undefined,
+  };
 }
 
 function footage(issues: Issues, path: string, value: unknown): Footage | undefined {
@@ -387,14 +402,7 @@ function footage(issues: Issues, path: string, value: unknown): Footage | undefi
       const clip: Json = isObject(entry) ? entry : {};
       if (!isObject(entry)) issues.add(at, "expected an object");
       issues.unknownKeys(at, clip, ["file", "from", "duration", "focus"]);
-      const focus = clip.focus;
-      if (focus !== undefined && !isObject(focus)) issues.add(`${at}.focus`, "expected { x, y } as fractions from 0 to 1");
-      return {
-        file: mediaFile(issues, `${at}.file`, clip.file),
-        from: issues.optionalNumber(`${at}.from`, clip.from, 0, 36_000),
-        duration: span(issues, `${at}.duration`, clip.duration),
-        focus: isObject(focus) ? { x: issues.number(`${at}.focus.x`, focus.x, 0, 1), y: issues.number(`${at}.focus.y`, focus.y, 0, 1) } : undefined,
-      };
+      return shot(issues, at, clip);
     });
     return { kind: "clips", clips, sound: value.sound === undefined ? undefined : issues.choice(`${path}.sound`, value.sound, ["mute", "keep"], "mute") };
   }

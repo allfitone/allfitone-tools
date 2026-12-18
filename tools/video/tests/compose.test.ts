@@ -5,7 +5,8 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -15,13 +16,16 @@ import { clockLabel, clockParts, clockPlaces, placeDigits, session, sessionAfter
 
 import { cleanCss } from "../src/compose/css.ts";
 import { captionTop, faceAtZoom, fitPlate } from "../src/compose/frame.ts";
-import { writeScore } from "../src/compose/score.ts";
+import { writeProject } from "../src/compose/project.ts";
+import { keyMoments, shownMoments, writeScore } from "../src/compose/score.ts";
 import { compileTimeline } from "../src/compose/timeline.ts";
+import { MotionKit } from "../src/motion/kit.ts";
 import { Score } from "../src/motion/score.ts";
 import { noGrid, tempoGrid } from "../src/recipe/clock.ts";
 import { planVideo } from "../src/recipe/plan.ts";
 import { parseRecipe } from "../src/recipe/schema.ts";
 import { dealChips } from "../src/scenes/chips.ts";
+import { overlayMotion } from "../src/scenes/motion.ts";
 import { odometer } from "../src/scenes/odometer.ts";
 import { formatOf, parseTheme } from "../src/theme/theme.ts";
 
@@ -276,6 +280,61 @@ test("a pair comes up softly, hovers one phone against the other until it ends, 
   assert.deepEqual(square.keys, score.keys);
   assert.deepEqual(square.cues, score.cues);
   for (const tween of score.tweens) assert.ok(tween.at >= 0 && tween.at + tween.duration <= seconds + 1e-9, tween.target);
+});
+
+test("the camera pushes in on an insert for as long as it is on screen, silently, and its first frame is a sample, not a key", () => {
+  assert.ok(theme);
+  const score = new Score();
+  const insert = { type: "insert", at: 2, duration: 2.5, file: "C0101.MP4" } as const;
+  overlayMotion({ id: "o2", overlay: insert, start: 2, end: 4.5 }, { kit: new MotionKit(score, theme), parts: () => [] });
+  assert.deepEqual(score.tweens, [{ target: "#insert-o2", at: 2, duration: 2.5, from: { scale: 1 }, to: { scale: theme.motion.insert.scale }, ease: "none" }]);
+  assert.deepEqual(score.cues, []);
+  assert.deepEqual(score.samples, [2 + 1 / theme.fps]);
+  assert.deepEqual(score.keys, []);
+});
+
+/** A take of six seconds that says two words, and the plan of a recipe laid over it. */
+const takePlan = (footage: Record<string, unknown>, overlays: unknown[], captions: { from: number; to: number; text: string }[] = []) => {
+  const { recipe } = parseRecipe({ lang: "es", formats: ["vertical"], footage: { kind: "take", file: "take.mp4", ...footage }, scenes: [], overlays });
+  assert.ok(recipe);
+  const words = [{ text: "Entreno", start: 0.3, end: 0.8 }, { text: "aquí.", start: 0.8, end: 1.3 }];
+  const { plan } = planVideo(recipe, { grid: noGrid, fps: theme.fps, plate: { duration: 6, words, captions } });
+  assert.ok(plan);
+  return plan;
+};
+
+test("snapshot shows an insert from its first frame, but the cover waits for the first settled moment", () => {
+  // The shot cuts in on the take's first word, while that word's caption is still arriving.
+  const plan = takePlan({}, [{ type: "insert", at: { word: "Entreno" }, duration: 1.5, file: "C0101.MP4" }], [{ from: 0, to: 1, text: "Entreno aquí." }]);
+  const score = writeScore(plan, theme, formatOf(theme, "vertical"), { parts: {}, scrolls: {}, stacks: {} });
+  const [cutIn, settled] = [10 / theme.fps, 13 / theme.fps];
+  assert.deepEqual(keyMoments(score, plan), [settled]);
+  assert.deepEqual(shownMoments(score, plan), [cutIn, settled]);
+
+  // With no caption to wait for, the cover falls back to the middle of the take, as footage alone does.
+  const bare = takePlan({ captions: false }, [{ type: "insert", at: 1, duration: 1.5, file: "C0101.MP4" }]);
+  assert.deepEqual(keyMoments(writeScore(bare, theme, formatOf(theme, "vertical"), { parts: {}, scrolls: {}, stacks: {} }), bare), [3]);
+});
+
+test("an insert paints over the plate, and a format that crops it shows the band that holds its focus", async () => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "afo-video-"));
+  try {
+    const shot = path.join(folder, "shot.mp4");
+    writeFileSync(shot, "");
+    const inserts = [
+      { id: "o1", file: shot, start: 1, end: 2.5, focus: { x: 0.5, y: 0.5 } },
+      { id: "o2", file: shot, start: 3, end: 4.5, focus: { x: 0.25, y: 0.1 } },
+    ];
+    const frozen = { layers: { behind: "", front: "", scenes: "", fx: "" }, css: "", parts: {}, scrolls: {}, stacks: {} };
+    const project = path.join(folder, "square");
+    await writeProject({ folder: project, stage: "main", plan: takePlan({ captions: false }, []), format: formatOf(theme, "square"), theme, frozen, styles: { css: "", fonts: new Map() }, score: new Score(), plate: shot, inserts, maxZoom: 1 });
+    const html = readFileSync(path.join(project, "index.html"), "utf8");
+    assert.match(html, /<video id="insert-o1"[^>]* style="object-position: 50\.00% 50\.00%"/);
+    assert.match(html, /<video id="insert-o2"[^>]* style="object-position: 25\.00% 10\.00%"/);
+    assert.ok(html.indexOf('id="plate"') < html.indexOf('id="insert-o1"') && html.indexOf('id="insert-o1"') < html.indexOf('class="layer"'));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test("a tween must say where it starts, and may only move what the renderer can seek", () => {

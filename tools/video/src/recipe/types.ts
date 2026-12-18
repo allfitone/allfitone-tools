@@ -251,9 +251,15 @@ export interface FlashOverlay {
   at: Moment;
 }
 
-export type Overlay = CardOverlay | BehindOverlay | PunchOverlay | FlashOverlay;
+/** A shot from the footage folder that covers the take for a while; the voice and the captions go on over it. */
+export interface InsertOverlay extends Clip {
+  type: "insert";
+  at: Moment;
+}
+
+export type Overlay = CardOverlay | BehindOverlay | PunchOverlay | FlashOverlay | InsertOverlay;
 export type OverlayType = Overlay["type"];
-export const overlayTypes: readonly OverlayType[] = ["card", "behind", "punch", "flash"];
+export const overlayTypes: readonly OverlayType[] = ["card", "behind", "punch", "flash", "insert"];
 
 /** A region of the footage as fractions of its width and height. */
 export interface Box {
